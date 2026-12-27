@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: agent
+  namespace: sandboxnet
+  annotations:
+    networking.sandbox.io/profile: restricted-agent
+spec:
+  runtimeClassName: sandboxnet
+  podNetwork: Isolated
+  initContainers:
+    - name: check
+      image: busybox:1.37
+      command: [sh, -ec, 'ip route get 192.0.2.1 | grep "dev eth0 " && ip route get 198.51.100.1 | grep "dev net1 " && ip route get 203.0.113.1 | grep "via 192.0.2.1 dev eth0 "']
+  containers:
+    - name: worker
+      image: busybox:1.37
+      command: [sleep, "3600"]

@@ -1,0 +1,15 @@
+apiVersion: networking.sandbox.io/v1alpha1
+kind: NetworkProfile
+metadata:
+  name: restricted-agent
+  namespace: sandboxnet
+spec:
+  attachments:
+    - name: primary
+      networkRef: workload-uplink
+      interfaceName: eth0
+      role: primary
+    - name: storage
+      networkRef: storage-private
+      interfaceName: net1
+      role: secondary

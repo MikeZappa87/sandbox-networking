@@ -1,0 +1,21 @@
+apiVersion: networking.sandbox.io/v1alpha1
+kind: Network
+metadata:
+  name: workload-uplink
+  namespace: sandboxnet
+spec:
+  provider: lab
+  config:
+    address: 192.0.2.2/30
+    gateway: 192.0.2.1/30
+---
+apiVersion: networking.sandbox.io/v1alpha1
+kind: Network
+metadata:
+  name: storage-private
+  namespace: sandboxnet
+spec:
+  provider: lab
+  config:
+    address: 198.51.100.2/30
+    gateway: 198.51.100.1/30

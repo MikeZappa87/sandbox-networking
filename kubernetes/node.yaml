@@ -1,0 +1,129 @@
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: sandboxnet
+handler: sandboxnet
+scheduling:
+  nodeSelector:
+    sandboxnet.io/handler: enabled
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sandboxnet-provider
+  namespace: kube-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sandboxnet-reader
+  namespace: sandboxnet
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get]
+  - apiGroups: [networking.sandbox.io]
+    resources: [networks]
+    resourceNames: [workload-uplink, storage-private]
+    verbs: [get]
+  - apiGroups: [networking.sandbox.io]
+    resources: [networkprofiles]
+    resourceNames: [restricted-agent]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sandboxnet-reader
+  namespace: sandboxnet
+subjects:
+  - kind: ServiceAccount
+    name: sandboxnet-provider
+    namespace: kube-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: sandboxnet-reader
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sandboxnet-config
+  namespace: kube-system
+data:
+  router.json: |
+    {
+      "socket": "/run/sandbox-networking/provider.sock",
+      "stateDir": "/run/sandbox-networking/router",
+      "rollbackTimeout": "4s",
+      "runtimeClasses": ["sandboxnet"],
+      "profiles": ["sandboxnet/restricted-agent"],
+      "defaultProvider": "lab",
+      "providers": {"lab": "/run/sandbox-networking/lab.sock"}
+    }
+  backend.json: |
+    {
+      "socket": "/run/sandbox-networking/lab.sock",
+      "stateDir": "/run/sandbox-networking/lab",
+      "rollbackTimeout": "4s",
+      "pins": {"/run/netns": "/host/netns", "/var/run/netns": "/host/netns"},
+      "backend": "direct",
+      "bridge": "br0",
+      "peer": "port0",
+      "networkRefs": ["sandboxnet/workload-uplink", "sandboxnet/storage-private"]
+    }
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: sandboxnet-provider
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels: {app: sandboxnet-provider}
+  template:
+    metadata:
+      labels: {app: sandboxnet-provider}
+    spec:
+      serviceAccountName: sandboxnet-provider
+      nodeSelector:
+        sandboxnet.io/handler: enabled
+      containers:
+        - name: router
+          image: sandboxnet-node:lab
+          imagePullPolicy: Never
+          args: [serve, /etc/sandboxnet/router.json]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/sandboxnet
+              readOnly: true
+            - name: socket
+              mountPath: /run/sandbox-networking
+        - name: provider
+          image: sandboxnet-node:lab
+          imagePullPolicy: Never
+          args: [serve, /etc/sandboxnet/backend.json]
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: config
+              mountPath: /etc/sandboxnet
+              readOnly: true
+            - name: socket
+              mountPath: /run/sandbox-networking
+            - name: pins
+              mountPath: /host/netns
+              readOnly: true
+              mountPropagation: HostToContainer
+      volumes:
+        - name: config
+          configMap:
+            name: sandboxnet-config
+        - name: socket
+          hostPath:
+            path: /run/sandbox-networking
+            type: DirectoryOrCreate
+        - name: pins
+          hostPath:
+            path: /run/netns
+            type: DirectoryOrCreate

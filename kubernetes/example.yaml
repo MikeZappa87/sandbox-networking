@@ -1,0 +1,27 @@
+apiVersion: networking.sandbox.io/v1alpha1
+kind: NetworkProfile
+metadata:
+  name: restricted-agent
+  namespace: sandboxnet
+spec:
+  attachments:
+    - name: build
+    - name: data
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  namespace: sandboxnet
+  name: agent
+  annotations:
+    networking.sandbox.io/profile: restricted-agent
+spec:
+  podNetwork: Isolated
+  initContainers:
+    - name: check
+      image: busybox:1.37
+      command: [sh, -ec, 'ip addr show build && ip addr show data']
+  containers:
+    - name: agent
+      image: busybox:1.37
+      command: [sleep, "3600"]

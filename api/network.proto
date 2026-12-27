@@ -1,0 +1,81 @@
+// Copyright The containerd Authors
+// SPDX-License-Identifier: Apache-2.0
+syntax = "proto3";
+package sandboxnet.v1;
+
+option go_package = "github.com/MikeZappa87/sandbox-networking/api";
+
+service NetworkProvider {
+  rpc Capabilities(Empty) returns (CapabilitiesResponse);
+  // Synchronous startup barrier for a caller that controls workload launch.
+  rpc Prepare(PrepareRequest) returns (Attachments);
+  rpc Attach(Request) returns (Attachment);
+  rpc Detach(Request) returns (Attachment);
+  rpc Inspect(Request) returns (Attachment);
+  rpc List(Sandbox) returns (Attachments);
+}
+
+message Empty {}
+message Sandbox {
+  string sandbox_id = 1;
+}
+message PrepareRequest {
+  string sandbox_id = 1;
+  repeated string required_networks = 2;
+}
+message Request {
+  string sandbox_id = 1;
+  string network = 2;
+}
+message Attachment {
+  string network = 1;
+  bool present = 2;
+  string address = 3;
+  bool ready = 4;
+}
+message Attachments {
+  repeated Attachment items = 1;
+}
+message CapabilitiesResponse {
+  repeated string networks = 1;
+  string backend = 2;
+  // Capabilities describe this attacher's boundary, not guest reachability.
+  bool dynamic_attach = 3;
+  bool dynamic_detach = 4;
+  bool multiple_networks = 5;
+  repeated string endpoint_kinds = 6;
+  bool initial_attachment = 7;
+}
+
+// NetworkConfig is carried by value in Sandbox.extensions. The controller
+// supplies sandbox identity and the namespace independently of the plan.
+message NetworkConfig {
+  string request_id = 1;
+  repeated string required_networks = 2;
+}
+
+// NodeProvider runs on a trusted local socket. Release must tolerate a
+// missing Pod or namespace, repeated requests and partial preparation.
+service NodeProvider {
+  rpc PrepareSandbox(NodeRequest) returns (Empty);
+  rpc ReleaseSandbox(NodeRequest) returns (Empty);
+}
+message NodeRequest {
+  string sandbox_id = 1;
+  string netns_path = 2;
+  string namespace = 3;
+  string pod = 4;
+  string uid = 5;
+  string profile = 6;
+  // Set only by the authorized router when delegating to a provider.
+  repeated string required_networks = 7;
+  repeated ResolvedAttachment attachments = 8;
+}
+
+message ResolvedAttachment {
+  string name = 1;
+  string network_ref = 2;
+  string interface_name = 3;
+  string role = 4;
+  bytes config_json = 5;
+}

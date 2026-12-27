@@ -1,0 +1,6 @@
+{
+  "helper": "sandboxnet-node",
+  "nativeHelper": "sandboxctl",
+  "timeout": "10s",
+  "socket": "/run/sandbox-networking/provider.sock"
+}

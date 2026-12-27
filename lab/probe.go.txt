@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: Apache-2.0
+// Built into a dedicated shim via the Go build overlay in build-probe.sh.
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"time"
+
+	api "github.com/containerd/containerd/api/runtime/sandbox/v1"
+	"github.com/containerd/containerd/v2/plugins"
+	"github.com/containerd/plugin"
+	"github.com/containerd/plugin/registry"
+	"google.golang.org/protobuf/proto"
+)
+
+const planKey = "sandboxnet.v1.NetworkConfig"
+
+type adapter struct {
+	Helper, NativeHelper, Timeout, Socket, NativeNetworks string
+	timeout                                               time.Duration
+	id, path                                              string
+}
+
+func init() {
+	registry.Register(&plugin.Registration{Type: plugins.InternalPlugin, ID: "sandbox-lifecycle", InitFn: func(*plugin.InitContext) (any, error) {
+		exe, err := os.Executable()
+		if err != nil {
+			return nil, err
+		}
+		data, err := os.ReadFile(exe + ".json")
+		if err != nil {
+			return nil, err
+		}
+		a := new(adapter)
+		if err = json.Unmarshal(data, a); err != nil {
+			return nil, err
+		}
+		if a.timeout, err = time.ParseDuration(a.Timeout); err != nil || a.timeout <= 0 {
+			return nil, errors.New("invalid helper timeout")
+		}
+		for _, path := range []*string{&a.Helper, &a.NativeHelper, &a.NativeNetworks} {
+			if *path == "" {
+				continue
+			}
+			if !filepath.IsAbs(*path) {
+				*path = filepath.Join(filepath.Dir(exe), *path)
+			}
+		}
+		return a, nil
+	}})
+}
+
+func (a *adapter) run(ctx context.Context, exe string, data []byte, args ...string) (string, error) {
+	if exe == "" {
+		return "", errors.New("helper disabled")
+	}
+	ctx, cancel := context.WithTimeout(ctx, a.timeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, exe, args...)
+	cmd.Stdin = bytes.NewReader(data)
+	out, err := cmd.Output()
+	if err != nil {
+		if e, ok := err.(*exec.ExitError); ok {
+			return "", fmt.Errorf("%w: %.512s", err, e.Stderr)
+		}
+		return "", err
+	}
+	return string(out), nil
+}
+
+func (a *adapter) PrepareSandbox(ctx context.Context, r *api.CreateSandboxRequest) (map[string]string, error) {
+	id := r.GetSandboxID()
+	path := r.GetSandbox().GetConfig().GetNetnsPath()
+	if id == "" || !filepath.IsAbs(path) {
+		return nil, errors.New("private namespace required")
+	}
+	plan, hasPlan := r.GetSandbox().GetExtensions()[planKey]
+	attrs := r.GetAnnotations()
+	if hasPlan {
+		if plan == nil || attrs["io.kubernetes.cri.sandbox-id"] != "" {
+			return nil, errors.New("ambiguous network intent")
+		}
+		data, err := proto.Marshal(plan)
+		if err != nil {
+			return nil, err
+		}
+		args := []string{"-id", id, "-target", path, "-timeout", a.Timeout}
+		if a.NativeNetworks != "" {
+			args = append(args, "-networks", a.NativeNetworks)
+		}
+		ack, err := a.run(ctx, a.NativeHelper, data, append(args, "apply-extension")...)
+		if err != nil {
+			return nil, fmt.Errorf("required network rejected: %w", err)
+		}
+		if ack == "" {
+			return nil, errors.New("empty network acknowledgment")
+		}
+		return map[string]string{planKey: ack}, nil
+	}
+	if attrs["io.kubernetes.cri.sandbox-id"] != id || attrs["networking.sandbox.io/profile"] == "" {
+		return nil, errors.New("missing sandbox identity or profile")
+	}
+	data, err := json.Marshal(attrs)
+	if err != nil {
+		return nil, err
+	}
+	a.id, a.path = id, path
+	if err = a.invoke(ctx, "prepare", data); err != nil {
+		return nil, err
+	}
+	return nil, nil
+}
+
+func (a *adapter) invoke(ctx context.Context, op string, data []byte) error {
+	_, err := a.run(ctx, a.Helper, data, op, a.id, a.path, a.Socket, a.Timeout)
+	if err != nil {
+		return fmt.Errorf("sandbox network %s: %w", op, err)
+	}
+	return nil
+}
+func (a *adapter) ReleaseSandbox(ctx context.Context, id string) error {
+	if a.id == "" {
+		return nil
+	}
+	if a.id != id {
+		return errors.New("sandbox identity changed")
+	}
+	if err := a.invoke(ctx, "release", nil); err != nil {
+		return err
+	}
+	a.id = ""
+	return nil
+}

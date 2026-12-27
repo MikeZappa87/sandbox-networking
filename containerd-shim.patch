@@ -1,0 +1,212 @@
+diff --git a/cmd/containerd-shim-sandboxed-runc-v2/sandbox/service.go b/cmd/containerd-shim-sandboxed-runc-v2/sandbox/service.go
+index c85147892..bf031df54 100644
+--- a/cmd/containerd-shim-sandboxed-runc-v2/sandbox/service.go
++++ b/cmd/containerd-shim-sandboxed-runc-v2/sandbox/service.go
+@@ -20,7 +20,9 @@ package sandbox
+ 
+ import (
+ 	"context"
++	"errors"
+ 	"fmt"
++	"maps"
+ 	"strconv"
+ 	"sync"
+ 	"time"
+@@ -69,15 +71,38 @@ func init() {
+ 			if err != nil {
+ 				return nil, err
+ 			}
+-			return NewService(ss.(shutdown.Service)), nil
++			svc := NewService(ss.(shutdown.Service))
++			hook, err := ic.GetByID(plugins.InternalPlugin, "sandbox-lifecycle")
++			if errors.Is(err, plugin.ErrPluginNotFound) {
++				return svc, nil
++			}
++			if err != nil {
++				return nil, err
++			}
++			var ok bool
++			svc.lifecycle, ok = hook.(sandboxLifecycle)
++			if !ok {
++				return nil, fmt.Errorf("invalid sandbox lifecycle plugin %T", hook)
++			}
++			return svc, nil
+ 		},
+ 	})
+ }
+ 
++// sandboxLifecycle is an optional in-process shim plugin. PrepareSandbox runs
++// after namespace setup and before publication. Its result is included in
++// verbose status. ReleaseSandbox must tolerate partial setup and retries.
++// Both calls run under the service lock and must not call back into the shim.
++type sandboxLifecycle interface {
++	PrepareSandbox(context.Context, *api.CreateSandboxRequest) (map[string]string, error)
++	ReleaseSandbox(context.Context, string) error
++}
++
+ // Service implements the sandbox ttrpc service. containerd starts one shim per
+ // sandbox, so a Service hosts at most one.
+ type Service struct {
+-	shutdown shutdown.Service
++	shutdown  shutdown.Service
++	lifecycle sandboxLifecycle
+ 
+ 	mu      sync.Mutex
+ 	sandbox *instance
+@@ -102,6 +127,10 @@ type instance struct {
+ 	// released is set once the init container, the pins and the files are
+ 	// gone; a stopped sandbox may still hold them if releasing failed.
+ 	released bool
++
++	// Per-instance acknowledgments for verbose status.
++	extensionInfo    map[string]string
++	releaseExtension func(context.Context) error
+ }
+ 
+ var _ api.TTRPCSandboxService = (*Service)(nil)
+@@ -130,6 +159,21 @@ func (s *Service) findSandbox(id string) (*instance, error) {
+ 	return s.sandbox, nil
+ }
+ 
++func (s *Service) prepareExtensions(ctx context.Context, inst *instance, r *api.CreateSandboxRequest) error {
++	if s.lifecycle == nil {
++		return nil
++	}
++	info, err := s.lifecycle.PrepareSandbox(ctx, r)
++	if err != nil {
++		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), initStopTimeout)
++		defer cancel()
++		return errors.Join(err, s.lifecycle.ReleaseSandbox(cleanup, inst.cfg.ID))
++	}
++	inst.extensionInfo = maps.Clone(info)
++	inst.releaseExtension = func(ctx context.Context) error { return s.lifecycle.ReleaseSandbox(ctx, inst.cfg.ID) }
++	return nil
++}
++
+ // CreateSandbox sets the pod up: namespaces, hostname, sysctls and shared
+ // files. Nothing is left behind on failure.
+ func (s *Service) CreateSandbox(ctx context.Context, r *api.CreateSandboxRequest) (_ *api.CreateSandboxResponse, retErr error) {
+@@ -189,6 +233,9 @@ func (s *Service) CreateSandbox(ctx context.Context, r *api.CreateSandboxRequest
+ 		init:        p,
+ 		done:        make(chan struct{}),
+ 	}
++	if err := s.prepareExtensions(ctx, inst, r); err != nil {
++		return nil, errgrpc.ToGRPCf(err, "prepare sandbox extensions")
++	}
+ 	s.sandbox = inst
+ 	if p != nil {
+ 		// The watcher outlives this request: it keeps the namespace and
+@@ -274,6 +321,12 @@ func (s *Service) StopSandbox(ctx context.Context, r *api.StopSandboxRequest) (*
+ // its init. A release that failed is retried by the next stop. The caller
+ // holds s.mu.
+ func (s *Service) stop(ctx context.Context, inst *instance) error {
++	if inst.releaseExtension != nil {
++		if err := inst.releaseExtension(ctx); err != nil {
++			return fmt.Errorf("release sandbox extensions: %w", err)
++		}
++		inst.releaseExtension = nil
++	}
+ 	if !inst.stopped {
+ 		exitedAt := time.Now()
+ 		if inst.init != nil {
+@@ -348,7 +401,8 @@ func (s *Service) SandboxStatus(ctx context.Context, r *api.SandboxStatusRequest
+ 		if inst.init != nil {
+ 			initPid = strconv.Itoa(inst.init.pid)
+ 		}
+-		resp.Info = make(map[string]string, 5)
++		resp.Info = make(map[string]string, 5+len(inst.extensionInfo))
++		maps.Copy(resp.Info, inst.extensionInfo)
+ 		for _, kv := range [][2]string{
+ 			{BinaryName + "/netns", inst.cfg.NetNSPath},
+ 			{BinaryName + "/ipcns", inst.pins.IPC},
+diff --git a/cmd/containerd-shim-sandboxed-runc-v2/sandbox/lifecycle_test.go b/cmd/containerd-shim-sandboxed-runc-v2/sandbox/lifecycle_test.go
+new file mode 100644
+index 000000000..f10fa0789
+--- /dev/null
++++ b/cmd/containerd-shim-sandboxed-runc-v2/sandbox/lifecycle_test.go
+@@ -0,0 +1,85 @@
++//go:build linux
++
++/*
++   Copyright The containerd Authors.
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
++*/
++
++package sandbox
++
++import (
++	"context"
++	"errors"
++	"testing"
++
++	"github.com/stretchr/testify/require"
++
++	api "github.com/containerd/containerd/api/runtime/sandbox/v1"
++)
++
++type lifecycleStub struct {
++	prepareErr error
++	released   []string
++}
++
++func (l *lifecycleStub) PrepareSandbox(context.Context, *api.CreateSandboxRequest) (map[string]string, error) {
++	return map[string]string{"example": "ready"}, l.prepareErr
++}
++
++func (l *lifecycleStub) ReleaseSandbox(ctx context.Context, id string) error {
++	l.released = append(l.released, id)
++	return ctx.Err()
++}
++
++func TestSandboxLifecycle(t *testing.T) {
++	ctx := t.Context()
++	inst := &instance{cfg: &Config{ID: "id"}}
++	svc := &Service{}
++	req := &api.CreateSandboxRequest{SandboxID: "id"}
++	require.NoError(t, svc.prepareExtensions(ctx, inst, req))
++	require.Nil(t, inst.releaseExtension)
++	hook := &lifecycleStub{prepareErr: errors.New("offline")}
++	svc.lifecycle = hook
++	canceled, cancel := context.WithCancel(ctx)
++	cancel()
++	require.EqualError(t, svc.prepareExtensions(canceled, inst, req), "offline")
++	require.Equal(t, []string{"id"}, hook.released)
++	require.Nil(t, inst.releaseExtension)
++	hook.prepareErr = nil
++	require.NoError(t, svc.prepareExtensions(ctx, inst, req))
++	require.Equal(t, "ready", inst.extensionInfo["example"])
++	require.NoError(t, inst.releaseExtension(ctx))
++	require.Equal(t, []string{"id", "id"}, hook.released)
++}
++
++func TestRetryExtensionRelease(t *testing.T) {
++	attempts := 0
++	inst := &instance{cfg: &Config{ID: "id"}, released: true, done: make(chan struct{}), releaseExtension: func(context.Context) error {
++		attempts++
++		if attempts == 1 {
++			return errors.New("offline")
++		}
++		return nil
++	}}
++	s := &Service{sandbox: inst}
++	r := &api.StopSandboxRequest{SandboxID: "id"}
++	_, err := s.StopSandbox(t.Context(), r)
++	require.ErrorContains(t, err, "offline")
++	require.False(t, inst.stopped)
++	for range 2 {
++		_, err = s.StopSandbox(t.Context(), r)
++		require.NoError(t, err)
++	}
++	require.Equal(t, 2, attempts)
++}
