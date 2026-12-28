@@ -12,7 +12,7 @@ for the isolated workload. The provider Pod needs ordinary API connectivity.
 **Start with one test node.** Keep the existing default runtime and CNI.
 No Kubernetes or kubelet source changes are required.
 
-- **Node and cluster operators** install the patched shim and helpers, add
+- **Node and cluster operators** install the patched daemon, shim and sandbox init, add
   a dedicated containerd handler, and deploy the RuntimeClass, CRDs, RBAC,
   provider and network definitions below. Schedule participating Pods on
   prepared nodes.
@@ -39,8 +39,8 @@ and that an invalid requested profile still blocks startup.
 ## Build and reproduce without a cluster
 
 Use a clean sibling checkout of containerd at `574e99f71`. Apply the
-two-file patch from this repository once. Skip these two commands if
-your checkout already contains the generic sandboxLifecycle interface.
+provider patch from this repository once. Skip these two commands if
+your checkout already contains the sandbox_provider_socket handler field.
 The earlier networking-specific shim commit is incompatible.
 
 ```sh
@@ -53,7 +53,6 @@ From the sandbox-networking root run
 ```sh
 set -e
 bash lab/build.sh ../containerd
-bash lab/build-probe.sh ../containerd
 (cd bin && sudo bash ../lab/node.sh)
 ```
 
@@ -64,15 +63,16 @@ uses a loopback HTTP fixture for the Kubernetes API. Run it before deploying the
 
 ## Kubernetes deployment for testing
 
-Install containerd-shim-netprobe-v2, containerd-shim-netprobe-v2.json,
-containerd-sandbox-init and sandboxnet-node together in a root-owned binary directory on the selected
-node. The adapter loads [shim settings](shim.json) from the executable path plus .json. Relative helper paths resolve beside the executable. Set nativeHelper to an empty string on CRI-only nodes. Use the existing v3 runtime
-handler configuration, adjusting the executable path for that installation.
+Install the patched containerd daemon, containerd-shim-sandboxed-runc-v2
+and containerd-sandbox-init. The normal sandboxed shim build includes the
+gRPC client. The Kubernetes path needs no build overlay or helper JSON.
+Use a dedicated handler and a root-controlled Unix socket on each node.
 
 ```toml
 [plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.sandboxnet]
   runtime_type = "io.containerd.runc.v2"
-  runtime_path = "/usr/local/bin/containerd-shim-netprobe-v2"
+  runtime_path = "/usr/local/bin/containerd-shim-sandboxed-runc-v2"
+  sandbox_provider_socket = "/run/sandbox-networking/provider.sock"
   sandboxer = "shim"
   pod_annotations = ["networking.sandbox.io/profile"]
   disable_pause_image_pull = true
@@ -119,12 +119,11 @@ client-go using its service account or an explicit KUBECONFIG in the lab.
 
 | Setting | Owner and meaning |
 | --- | --- |
-| helper, nativeHelper, timeout, socket | Operator-owned shim JSON. Timeout bounds the helper process and its RPC. The socket selects the router. |
-| nativeNetworks | Optional native static network file, relative to the shim or absolute. See the [CLI fixture](../cmd/sandboxctl/lab.json). |
+| sandbox_provider_socket | Per-handler containerd setting. Choose a direct provider or the router. |
 | socket, stateDir, rollbackTimeout | Each service has its own socket and private persistent lease directory. Keep these under trusted host mounts. |
 | runtimeClasses, profiles | The router permits only listed RuntimeClasses and namespace/profile pairs. Align the Role and scheduling with the allowlist. |
 | providers, defaultProvider | Provider names map to distinct, trusted Unix sockets. Only legacy attachments use defaultProvider. |
-| pins | Static backend mapping of host namespace roots to container mount points. Adjust volume mounts to match. |
+| pins | Router and backend mapping of host namespace roots to container mount points. Adjust volume mounts to match. |
 | backend, networks, networkRefs, peer, bridge | Static backend selects direct or bridge mode, IPv4 link pairs, peer and bridge names. Its local peer namespaces use the iproute2 convention. |
 
 ## Choose networks and routes
@@ -170,7 +169,32 @@ Rollback and teardown use reverse order and the saved routes, even when the
 Pod no longer exists. An offline provider can delay deletion. Operators must
 retain the registered endpoint until release succeeds.
 
+## Recovery
+
+The shim records the selected socket in the bundle before preparation.
+Stop publishes the exit before release. If the provider is offline,
+removal can report an error after the sandbox has stopped. Retry removal
+when the provider returns. Shim delete also reads the bundle record.
+
+The example mounts persistent leases at /var/lib/sandbox-networking.
+With pins configured, the router checks leases on startup and every 15
+seconds. It retries release for previous boot IDs and missing namespace
+pins. Keep the pin mappings stable and accessible for the lifetime of
+the sandbox. Losing sight of a live pin can trigger premature cleanup.
+A missing root directory stops that check. Direct providers must implement
+their own orphan reconciliation.
+
 ## Implement a provider
+
+To bypass the router, serve [SandboxProvider](../api/shim/provider.proto)
+on the configured socket. Return a non-nil `PrepareSandboxResponse.network`.
+For isolated Pods, the reference router returns an empty network message.
+Missing results block creation and trigger release. A provider can supply
+`primary_ip` and `additional_ips` for the sandbox, but isolated Pods retain
+empty Kubernetes IP status. Release must be idempotent by sandbox ID.
+
+The following instructions apply to router backends.
+
 
 Implement the [NodeProvider RPCs](../api/network.proto) on an operator-owned
 Unix socket. PrepareSandbox receives the sandbox ID, host namespace path,

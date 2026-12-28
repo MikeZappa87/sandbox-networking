@@ -20,6 +20,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 
 	pb "github.com/MikeZappa87/sandbox-networking/api"
+	shim "github.com/MikeZappa87/sandbox-networking/api/shim"
 )
 
 const annotation = "networking.sandbox.io/profile"
@@ -33,6 +34,9 @@ func decode(r io.Reader, q *pb.NodeRequest) error {
 	if err := json.NewDecoder(r).Decode(&a); err != nil {
 		return err
 	}
+	return identity(a, q)
+}
+func identity(a map[string]string, q *pb.NodeRequest) error {
 	if a["io.kubernetes.cri.sandbox-id"] != q.SandboxId || a["io.kubernetes.cri.container-type"] != "sandbox" {
 		return errors.New("invalid sandbox identity")
 	}
@@ -89,6 +93,14 @@ func serve(path string) error {
 	}
 	server := grpc.NewServer()
 	pb.RegisterNodeProviderServer(server, p)
+	if p.Providers != nil {
+		shim.RegisterSandboxProviderServer(server, &shimRouter{p: p})
+		if len(p.Pins) > 0 {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			go p.recoverLeases(ctx)
+		}
+	}
 	return server.Serve(l)
 }
 

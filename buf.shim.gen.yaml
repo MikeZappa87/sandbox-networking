@@ -1,0 +1,10 @@
+version: v2
+plugins:
+  - local: protoc-gen-go
+    out: api/shim
+    opt:
+      - paths=source_relative
+      - Mtypes/network.proto=github.com/MikeZappa87/sandbox-networking/api/shim/types
+  - local: protoc-gen-go-grpc
+    out: api/shim
+    opt: paths=source_relative

@@ -60,7 +60,7 @@ func (p *provider) resolve(ctx context.Context, q *pb.NodeRequest) ([]group, err
 	}
 	m := pod.Metadata
 	if m.UID != q.Uid || m.Name != q.Pod || m.Namespace != q.Namespace || m.DeletionTimestamp != nil || m.Annotations[annotation] != q.Profile || pod.Spec.HostNetwork || pod.Spec.PodNetwork != "Isolated" || !slices.Contains(p.RuntimeClasses, pod.Spec.RuntimeClassName) {
-		return nil, errors.New("Pod mismatch")
+		return nil, errors.New("pod mismatch")
 	}
 	var profile struct {
 		Metadata meta
@@ -141,8 +141,9 @@ func (p *provider) target(q *pb.NodeRequest) (netns.NsHandle, error) {
 }
 
 // Keep ownership independent of Pod/profile availability during teardown.
-// The root-owned socket directory survives a node provider process restart.
+// Use a persistent state directory so the router can recover after reboot.
 type lease struct {
+	BootID                  string
 	Path                    string
 	UID                     string
 	Networks                []string
@@ -159,17 +160,29 @@ func (p *provider) save(id string, r lease) error {
 	if err != nil {
 		return err
 	}
-	if err = os.WriteFile(path+".tmp", data, 0600); err != nil {
+	f, err := os.OpenFile(path+".tmp", os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
+	if err != nil {
 		return err
 	}
-	return os.Rename(path+".tmp", path)
+	_, err = f.Write(data)
+	if err = errors.Join(err, f.Sync(), f.Close()); err != nil {
+		return err
+	}
+	if err = os.Rename(path+".tmp", path); err != nil {
+		return err
+	}
+	dir, err := os.Open(p.StateDir)
+	if err != nil {
+		return err
+	}
+	return errors.Join(dir.Sync(), dir.Close())
 }
 
 func (p *provider) claim(q *pb.NodeRequest, r *lease) error {
 	data, err := os.ReadFile(p.leasePath(q.SandboxId))
 	if err == nil {
 		var prev lease
-		if json.Unmarshal(data, &prev) != nil || prev.Path != r.Path || prev.UID != r.UID || prev.Profile != r.Profile || prev.Namespace != r.Namespace || prev.Pod != r.Pod || !sameAttachments(prev.Attachments, r.Attachments) || !slices.Equal(prev.Networks, r.Networks) || !slices.EqualFunc(prev.Groups, r.Groups, func(a, b group) bool {
+		if json.Unmarshal(data, &prev) != nil || prev.BootID != r.BootID || prev.Path != r.Path || prev.UID != r.UID || prev.Profile != r.Profile || prev.Namespace != r.Namespace || prev.Pod != r.Pod || !sameAttachments(prev.Attachments, r.Attachments) || !slices.Equal(prev.Networks, r.Networks) || !slices.EqualFunc(prev.Groups, r.Groups, func(a, b group) bool {
 			return sameAttachments(a.Attachments, b.Attachments) && a.Socket == b.Socket && slices.Equal(a.Networks, b.Networks)
 		}) {
 			return errors.New("conflicting sandbox lease")
@@ -199,6 +212,16 @@ func (p *provider) PrepareSandbox(ctx context.Context, q *pb.NodeRequest) (_ *pb
 	if p.Providers != nil {
 		if len(q.Attachments)+len(q.RequiredNetworks) != 0 {
 			return nil, errors.New("caller cannot select networks")
+		}
+		if len(p.Pins) > 0 {
+			if _, ok := p.Pins[filepath.Dir(q.NetnsPath)]; !ok || filepath.Clean(q.NetnsPath) != q.NetnsPath {
+				return nil, errors.New("unmapped namespace pin")
+			}
+			boot, err := os.ReadFile("/proc/sys/kernel/random/boot_id")
+			if err != nil {
+				return nil, err
+			}
+			r.BootID = string(boot)
 		}
 		r.Groups, err = p.resolve(ctx, q)
 		if err != nil {

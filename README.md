@@ -21,12 +21,25 @@ It requires no Kubernetes or kubelet source changes. See [what operators
 and workload authors change](kubernetes/NODE.md#what-changes-for-kubernetes).
 
 Start with the [maintainer proposal](CONTAINERD.md) and the
-[two-file generic shim patch](containerd-shim.patch). The [RuntimeClass guide](kubernetes/NODE.md)
+[containerd provider patch](containerd-shim.patch). The [RuntimeClass guide](kubernetes/NODE.md)
 covers the local CRI test, node provider contract and proposed DaemonSet.
 The CRI test uses client-go against a local HTTP fixture with two independent gRPC providers. Live cluster validation
 is still pending.
 
 ## Build a Kubernetes network provider
+
+There are two independent integration points.
+
+- **Direct provider** — implement containerd's [SandboxProvider](api/shim/provider.proto)
+  and configure the handler's `sandbox_provider_socket` to point to your
+  service. You receive the sandbox ID, namespace path and annotations.
+  Return a [SandboxNetwork](api/shim/types/network.proto) on success, even
+  when it contains no addresses. The shim includes it in the existing
+  StartSandbox attachments. Release uses the sandbox ID. You own durable allocation and recovery.
+  This path requires no sandbox-networking deployment or CRDs.
+- **Router backend** — use the supplied router for Kubernetes lookups,
+  multiple providers, rollback and orphan recovery. The router serves
+  SandboxProvider to the shim and calls NodeProvider on each backend.
 
 With the [patched shim and router](kubernetes/NODE.md) deployed, your plugin
 implements two gRPC methods from [api/network.proto](api/network.proto).
@@ -82,7 +95,7 @@ and the [two-provider CRI lab](lab/node.sh) for setup and rollback examples.
 
 ### Can one Pod use multiple network providers?
 
-**Yes, for isolated Pods.** One lifecycle plugin calls the router. The
+**Yes, for isolated Pods.** The shim calls one router socket. The
 router groups attachments by the provider named in each Network and sends
 each provider only its own attachments. All containers in the Pod share
 the resulting interfaces.
@@ -216,6 +229,7 @@ protoc-gen-go-grpc v1.5.1 plugins on PATH.
 ```sh
 buf format -w api/network.proto
 buf generate api/network.proto --template buf.gen.yaml
+buf generate api/shim --template buf.shim.gen.yaml
 ```
 
 ## Linux reference provider

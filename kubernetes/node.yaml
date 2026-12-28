@@ -54,8 +54,9 @@ data:
   router.json: |
     {
       "socket": "/run/sandbox-networking/provider.sock",
-      "stateDir": "/run/sandbox-networking/router",
+      "stateDir": "/var/lib/sandbox-networking/router",
       "rollbackTimeout": "4s",
+      "pins": {"/run/netns": "/host/netns", "/var/run/netns": "/host/netns"},
       "runtimeClasses": ["sandboxnet"],
       "profiles": ["sandboxnet/restricted-agent"],
       "defaultProvider": "lab",
@@ -64,7 +65,7 @@ data:
   backend.json: |
     {
       "socket": "/run/sandbox-networking/lab.sock",
-      "stateDir": "/run/sandbox-networking/lab",
+      "stateDir": "/var/lib/sandbox-networking/lab",
       "rollbackTimeout": "4s",
       "pins": {"/run/netns": "/host/netns", "/var/run/netns": "/host/netns"},
       "backend": "direct",
@@ -94,11 +95,17 @@ spec:
           imagePullPolicy: Never
           args: [serve, /etc/sandboxnet/router.json]
           volumeMounts:
+            - name: leases
+              mountPath: /var/lib/sandbox-networking
             - name: config
               mountPath: /etc/sandboxnet
               readOnly: true
             - name: socket
               mountPath: /run/sandbox-networking
+            - name: pins
+              mountPath: /host/netns
+              readOnly: true
+              mountPropagation: HostToContainer
         - name: provider
           image: sandboxnet-node:lab
           imagePullPolicy: Never
@@ -106,6 +113,8 @@ spec:
           securityContext:
             privileged: true
           volumeMounts:
+            - name: leases
+              mountPath: /var/lib/sandbox-networking
             - name: config
               mountPath: /etc/sandboxnet
               readOnly: true
@@ -116,6 +125,10 @@ spec:
               readOnly: true
               mountPropagation: HostToContainer
       volumes:
+        - name: leases
+          hostPath:
+            path: /var/lib/sandbox-networking
+            type: DirectoryOrCreate
         - name: config
           configMap:
             name: sandboxnet-config

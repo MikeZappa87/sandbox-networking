@@ -14,13 +14,14 @@ of the Go SDK.
 
 ## What the containerd proposal adds
 
-The [review patch](CONTAINERD.md) adds an opt-in consumer to the experimental
-sandboxed-runc shim. It uses the shim plugin registry and existing Sandbox API request fields. It leaves
-the containerd daemon, CRI implementation and public Sandbox API unchanged.
+The [review patch](CONTAINERD.md) adds an optional runtime handler socket,
+a containerd-owned gRPC contract and synchronous preparation in the
+experimental sandboxed-runc shim. Providers run out of process. The
+existing kubelet CRI protocol is unchanged.
 
 * **Kubernetes** selects a [dedicated RuntimeClass](kubernetes/NODE.md)
   for a network-isolated Pod. The operator passes an allowlisted profile
-  annotation through the existing handler. An external adapter sends the Pod
+  annotation through the existing handler. The shim sends the Pod
   identity and profile to a node router. The router checks the live Pod UID,
   isolation, RuntimeClass and profile, then waits for each selected provider
   to verify its links before RunPodSandbox succeeds.
@@ -32,7 +33,7 @@ the containerd daemon, CRI implementation and public Sandbox API unchanged.
 
 The Linux CRI lab used real containerd, runc and an external gRPC provider.
 Kubernetes API responses were fixtures. A live kubelet and DaemonSet run,
-abrupt shim loss and guest device readiness remain open validation work.
+real node reboot and guest device readiness remain open validation work.
 
 ## Two separate guarantees
 
@@ -132,7 +133,7 @@ team can adopt those tests without adopting the daemon.
 
 | Local ARM64 experiment | Result | Implication |
 | --- | --- | --- |
-| Dedicated containerd CRI handler | An offline provider and a stale UID blocked creation. Two containers verified networks from separate providers. A second-provider rejection rolled back the first. A failed release succeeded after router restart. | An opt-in shim can enforce startup ordering and coordinate normal teardown. |
+| Dedicated containerd CRI handler | An offline provider and a stale UID blocked creation. Two containers verified networks from separate providers. A second-provider rejection rolled back the first. Cleanup survived a shim crash with the router online and offline. | An opt-in shim can enforce startup ordering and coordinate normal teardown. |
 | Native containerd, CRI-O through CRI v1, and standalone Linux namespaces | All three passed the same tests for two independent networks, HTTP access, repair and cleanup. CRI-O kept its primary IPv4 address. | The Linux implementation can run externally alongside existing primary networking. |
 | Kata and gVisor | Adding a second host interface left the running workload without the new address. Removing the first host interface stopped traffic while its address remained visible inside. | A host link alone cannot establish guest readiness or device removal. |
 | Existing bridge connection on Kata and gVisor | Disconnecting and reconnecting the host bridge port stopped and restored HTTP access. | Some workloads only need switching on an existing interface. They can avoid guest device changes. |

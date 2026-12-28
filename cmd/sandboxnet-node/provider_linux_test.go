@@ -4,8 +4,10 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
+	"time"
 
 	pb "github.com/MikeZappa87/sandbox-networking/api"
 )
@@ -123,4 +125,46 @@ func TestReferencedNetwork(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+}
+
+func TestOrphanRecovery(t *testing.T) {
+	dir := t.TempDir()
+	pins := t.TempDir()
+	p := provider{config: config{StateDir: dir, Pins: map[string]string{"/host": pins}}, rollback: time.Second}
+	r := lease{Path: "/host/live", BootID: "current", Groups: []group{{Socket: dir + "/offline"}}}
+	ctx := t.Context()
+	if err := os.WriteFile(pins+"/live", nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	save := func() {
+		t.Helper()
+		if err := p.save("id", r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exists := func(want bool) {
+		t.Helper()
+		_, err := os.Stat(p.leasePath("id"))
+		if (err == nil) != want {
+			t.Fatalf("want lease %v: %v", want, err)
+		}
+	}
+	save()
+	if err := p.sweep(ctx, "current"); err != nil {
+		t.Fatal(err)
+	}
+	exists(true)
+	if err := p.sweep(ctx, "new-boot"); err != nil {
+		t.Fatal(err)
+	}
+	exists(false)
+	r.Attempted = 1
+	save()
+	if err := os.Remove(pins + "/live"); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.sweep(ctx, "current"); err == nil {
+		t.Fatal("offline provider did not block cleanup")
+	}
+	exists(true)
 }

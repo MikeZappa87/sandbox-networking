@@ -36,7 +36,8 @@ conf_dir = "$work/cni"
 [plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.sandboxnet]
 runtime_type="io.containerd.runc.v2"
 pod_annotations=["networking.sandbox.io/profile"]
-runtime_path="$PWD/containerd-shim-netprobe-v2"
+runtime_path="$PWD/containerd-shim-sandboxed-runc-v2"
+sandbox_provider_socket="$work/provider.sock"
 sandboxer="shim"
 disable_pause_image_pull=true
 [plugins.'io.containerd.nri.v1.nri']
@@ -49,10 +50,14 @@ ctr --address "$work/c.sock" -n k8s.io images import --local "$work/image.tar"
 cat > "$work/pod.json" <<JSON
 {"metadata":{"name":"agent","namespace":"sandboxnet","uid":"lab-uid"},"annotations":{"networking.sandbox.io/profile":"restricted-agent"},"pod_network":1,"linux":{},"log_directory":"$work/logs"}
 JSON
+jq '.pod_network=0' "$work/pod.json" > "$work/ordinary.json"
+if cri runp --runtime sandboxnet "$work/ordinary.json" >"$work/error" 2>&1; then exit 1; fi
+grep -q 'network-isolated pod' "$work/error"
+echo "PASS provider handler rejected ordinary Pod before CNI"
 runpod(){ cri runp --runtime sandboxnet "$work/pod.json"; }
 if runpod >"$work/error" 2>&1; then exit 1; fi
 
-grep -q 'sandbox network prepare' "$work/error"
+grep -q 'sandbox provider prepare' "$work/error"
 echo "PASS no provider blocked RunPodSandbox"
 task_config(){
     jq -n --arg name "$1" --arg image "$image" --arg script "$first_process" '{metadata:{name:$name},image:{image:$image},command:["/bin/sh","-c",$script],linux:{},log_path:($name+".log")}' > "$work/task.json"
@@ -104,7 +109,7 @@ CFG
 export KUBECONFIG="$work/kubeconfig"
 cat > "$work/router.json" <<CFG
 {"socket":"$work/provider.sock","stateDir":"$work/router","rollbackTimeout":"3s",
-"runtimeClasses":["workload-lab"],"profiles":["sandboxnet/restricted-agent"],
+"pins":{"/var/run/netns":"/run/netns","/run/netns":"/run/netns"},"runtimeClasses":["workload-lab"],"profiles":["sandboxnet/restricted-agent"],
 "providers":{"one":"$work/one.sock","two":"$work/two.sock"}}
 CFG
 backend(){
@@ -142,7 +147,7 @@ probe='/bin/busybox ip route get 203.0.113.1 | /bin/busybox grep -F "via 192.0.2
 first_process=${first_process/echo ready/"$probe"$'\n'echo ready}
 jq '.metadata.uid="stale"' "$work/pod.json" >"$work/stale.json"
 if cri runp --runtime sandboxnet "$work/stale.json" >"$work/error" 2>&1; then exit 1; fi
-grep -q 'sandbox network prepare' "$work/error"
+grep -q 'sandbox provider prepare' "$work/error"
 echo "PASS stale Pod UID blocked creation"
 pod=$(runpod)
 grep -q "prepared $pod" "$work/events"
@@ -162,9 +167,11 @@ done
 kill "$provider"
 wait "$provider" || true
 provider=
-if cri stopp "$pod" >"$work/error" 2>&1; then exit 1; fi
-grep -q 'sandbox network release' "$work/error" || { cat "$work/error"; exit 1; }
-echo "PASS failed stop reported unavailable provider"
+cri stopp "$pod" >"$work/error" 2>&1 || grep -q 'sandbox provider release' "$work/error"
+cri inspectp "$pod" | jq -e '.status.state=="SANDBOX_NOTREADY"' >/dev/null
+if cri rmp "$pod" >"$work/error" 2>&1; then exit 1; fi
+grep -q 'sandbox provider release' "$work/error" || { cat "$work/error"; exit 1; }
+echo "PASS sandbox stopped while removal reported unavailable provider"
 start_provider
 cri stopp "$pod"
 cri rmp "$pod"
@@ -173,3 +180,44 @@ grep -q "released $pod" "$work/events"
 for dir in one two router; do [[ ! -e $work/$dir/$pod.json ]]; done
 pod=
 echo "PASS automatic provider cleanup"
+
+# Crash only the lab shim for a fresh sandbox with no running tasks.
+for outage in no yes; do
+pod=$(runpod)
+shim_pid=$(python3 - "$PWD/containerd-shim-sandboxed-runc-v2" "$pod" <<'PY'
+import pathlib,sys
+matches=[]
+for p in pathlib.Path('/proc').glob('[0-9]*'):
+    try:
+        if (p/'exe').resolve()==pathlib.Path(sys.argv[1]).resolve() and sys.argv[2].encode() in (p/'cmdline').read_bytes().split(b'\0'):
+            matches.append(p.name)
+    except (FileNotFoundError,PermissionError,ProcessLookupError):
+        pass
+assert len(matches)==1,matches
+print(matches[0])
+PY
+)
+[[ -f $work/router/$pod.json ]]
+if [[ $outage == yes ]]; then
+    kill "$provider"
+    wait "$provider" || true
+    provider=
+fi
+kill -KILL "$shim_pid"
+if [[ $outage == yes ]]; then
+    for _ in {1..100}; do
+        if cri inspectp "$pod" 2>/dev/null | jq -e '.status.state=="SANDBOX_NOTREADY"' >/dev/null; then break; fi
+        sleep .1
+    done
+    [[ -f $work/router/$pod.json ]]
+    cri stopp "$pod"
+    start_provider
+fi
+for _ in {1..100}; do [[ ! -e $work/router/$pod.json ]] && break; sleep .1; done
+for dir in one two router; do [[ ! -e $work/$dir/$pod.json ]]; done
+[[ ! -e /run/netns/$pod-eth0 && ! -e /run/netns/$pod-net1 ]]
+echo "PASS shim crash released leases and peers (router outage=$outage)"
+cri stopp "$pod"
+cri rmp "$pod"
+pod=
+done
