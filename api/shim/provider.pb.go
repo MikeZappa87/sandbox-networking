@@ -267,6 +267,88 @@ func (x *ProviderConfig) GetSocketPath() string {
 	return ""
 }
 
+type RegisterRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The operator selects names in runtime configuration. The endpoint is
+	// derived by containerd and cannot be supplied by a registering process.
+	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegisterRequest) Reset() {
+	*x = RegisterRequest{}
+	mi := &file_provider_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegisterRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegisterRequest) ProtoMessage() {}
+
+func (x *RegisterRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_provider_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegisterRequest.ProtoReflect.Descriptor instead.
+func (*RegisterRequest) Descriptor() ([]byte, []int) {
+	return file_provider_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *RegisterRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+type RegisterResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RegisterResponse) Reset() {
+	*x = RegisterResponse{}
+	mi := &file_provider_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RegisterResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RegisterResponse) ProtoMessage() {}
+
+func (x *RegisterResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_provider_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RegisterResponse.ProtoReflect.Descriptor instead.
+func (*RegisterResponse) Descriptor() ([]byte, []int) {
+	return file_provider_proto_rawDescGZIP(), []int{6}
+}
+
 var File_provider_proto protoreflect.FileDescriptor
 
 const file_provider_proto_rawDesc = "" +
@@ -289,10 +371,15 @@ const file_provider_proto_rawDesc = "" +
 	"\x16ReleaseSandboxResponse\"1\n" +
 	"\x0eProviderConfig\x12\x1f\n" +
 	"\vsocket_path\x18\x01 \x01(\tR\n" +
-	"socketPath2\xb5\x02\n" +
+	"socketPath\"%\n" +
+	"\x0fRegisterRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"\x12\n" +
+	"\x10RegisterResponse2\xb5\x02\n" +
 	"\x0fSandboxProvider\x12\x8f\x01\n" +
 	"\x0ePrepareSandbox\x12=.containerd.runtime.sandbox.provider.v1.PrepareSandboxRequest\x1a>.containerd.runtime.sandbox.provider.v1.PrepareSandboxResponse\x12\x8f\x01\n" +
-	"\x0eReleaseSandbox\x12=.containerd.runtime.sandbox.provider.v1.ReleaseSandboxRequest\x1a>.containerd.runtime.sandbox.provider.v1.ReleaseSandboxResponseBKZIgithub.com/containerd/containerd/api/runtime/sandbox/provider/v1;providerb\x06proto3"
+	"\x0eReleaseSandbox\x12=.containerd.runtime.sandbox.provider.v1.ReleaseSandboxRequest\x1a>.containerd.runtime.sandbox.provider.v1.ReleaseSandboxResponse2\x97\x01\n" +
+	"\x14ProviderRegistration\x12\x7f\n" +
+	"\bRegister\x127.containerd.runtime.sandbox.provider.v1.RegisterRequest\x1a8.containerd.runtime.sandbox.provider.v1.RegisterResponse0\x01BKZIgithub.com/containerd/containerd/api/runtime/sandbox/provider/v1;providerb\x06proto3"
 
 var (
 	file_provider_proto_rawDescOnce sync.Once
@@ -306,25 +393,29 @@ func file_provider_proto_rawDescGZIP() []byte {
 	return file_provider_proto_rawDescData
 }
 
-var file_provider_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_provider_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_provider_proto_goTypes = []any{
 	(*PrepareSandboxRequest)(nil),  // 0: containerd.runtime.sandbox.provider.v1.PrepareSandboxRequest
 	(*PrepareSandboxResponse)(nil), // 1: containerd.runtime.sandbox.provider.v1.PrepareSandboxResponse
 	(*ReleaseSandboxRequest)(nil),  // 2: containerd.runtime.sandbox.provider.v1.ReleaseSandboxRequest
 	(*ReleaseSandboxResponse)(nil), // 3: containerd.runtime.sandbox.provider.v1.ReleaseSandboxResponse
 	(*ProviderConfig)(nil),         // 4: containerd.runtime.sandbox.provider.v1.ProviderConfig
-	nil,                            // 5: containerd.runtime.sandbox.provider.v1.PrepareSandboxRequest.AnnotationsEntry
-	(*types.SandboxNetwork)(nil),   // 6: containerd.types.SandboxNetwork
+	(*RegisterRequest)(nil),        // 5: containerd.runtime.sandbox.provider.v1.RegisterRequest
+	(*RegisterResponse)(nil),       // 6: containerd.runtime.sandbox.provider.v1.RegisterResponse
+	nil,                            // 7: containerd.runtime.sandbox.provider.v1.PrepareSandboxRequest.AnnotationsEntry
+	(*types.SandboxNetwork)(nil),   // 8: containerd.types.SandboxNetwork
 }
 var file_provider_proto_depIdxs = []int32{
-	5, // 0: containerd.runtime.sandbox.provider.v1.PrepareSandboxRequest.annotations:type_name -> containerd.runtime.sandbox.provider.v1.PrepareSandboxRequest.AnnotationsEntry
-	6, // 1: containerd.runtime.sandbox.provider.v1.PrepareSandboxResponse.network:type_name -> containerd.types.SandboxNetwork
+	7, // 0: containerd.runtime.sandbox.provider.v1.PrepareSandboxRequest.annotations:type_name -> containerd.runtime.sandbox.provider.v1.PrepareSandboxRequest.AnnotationsEntry
+	8, // 1: containerd.runtime.sandbox.provider.v1.PrepareSandboxResponse.network:type_name -> containerd.types.SandboxNetwork
 	0, // 2: containerd.runtime.sandbox.provider.v1.SandboxProvider.PrepareSandbox:input_type -> containerd.runtime.sandbox.provider.v1.PrepareSandboxRequest
 	2, // 3: containerd.runtime.sandbox.provider.v1.SandboxProvider.ReleaseSandbox:input_type -> containerd.runtime.sandbox.provider.v1.ReleaseSandboxRequest
-	1, // 4: containerd.runtime.sandbox.provider.v1.SandboxProvider.PrepareSandbox:output_type -> containerd.runtime.sandbox.provider.v1.PrepareSandboxResponse
-	3, // 5: containerd.runtime.sandbox.provider.v1.SandboxProvider.ReleaseSandbox:output_type -> containerd.runtime.sandbox.provider.v1.ReleaseSandboxResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
+	5, // 4: containerd.runtime.sandbox.provider.v1.ProviderRegistration.Register:input_type -> containerd.runtime.sandbox.provider.v1.RegisterRequest
+	1, // 5: containerd.runtime.sandbox.provider.v1.SandboxProvider.PrepareSandbox:output_type -> containerd.runtime.sandbox.provider.v1.PrepareSandboxResponse
+	3, // 6: containerd.runtime.sandbox.provider.v1.SandboxProvider.ReleaseSandbox:output_type -> containerd.runtime.sandbox.provider.v1.ReleaseSandboxResponse
+	6, // 7: containerd.runtime.sandbox.provider.v1.ProviderRegistration.Register:output_type -> containerd.runtime.sandbox.provider.v1.RegisterResponse
+	5, // [5:8] is the sub-list for method output_type
+	2, // [2:5] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
 	2, // [2:2] is the sub-list for extension extendee
 	0, // [0:2] is the sub-list for field type_name
@@ -341,9 +432,9 @@ func file_provider_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_provider_proto_rawDesc), len(file_provider_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   8,
 			NumExtensions: 0,
-			NumServices:   1,
+			NumServices:   2,
 		},
 		GoTypes:           file_provider_proto_goTypes,
 		DependencyIndexes: file_provider_proto_depIdxs,

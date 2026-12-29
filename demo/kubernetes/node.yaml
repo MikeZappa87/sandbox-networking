@@ -53,7 +53,8 @@ metadata:
 data:
   router.json: |
     {
-      "socket": "/run/sandbox-networking/provider.sock",
+      "socket": "/run/containerd/sandbox-providers/sandboxnet.sock",
+      "registrationSocket": "/run/containerd/sandbox-registration/registration.sock",
       "stateDir": "/var/lib/sandbox-networking/router",
       "rollbackTimeout": "4s",
       "pins": {"/run/netns": "/host/netns", "/var/run/netns": "/host/netns"},
@@ -95,6 +96,11 @@ spec:
           imagePullPolicy: Never
           args: [serve, /etc/sandboxnet/router.json]
           volumeMounts:
+            - name: registration
+              mountPath: /run/containerd/sandbox-registration
+              readOnly: true
+            - name: endpoints
+              mountPath: /run/containerd/sandbox-providers
             - name: leases
               mountPath: /var/lib/sandbox-networking
             - name: config
@@ -125,6 +131,14 @@ spec:
               readOnly: true
               mountPropagation: HostToContainer
       volumes:
+        - name: registration
+          hostPath:
+            path: /run/containerd/sandbox-registration
+            type: Directory
+        - name: endpoints
+          hostPath:
+            path: /run/containerd/sandbox-providers
+            type: Directory
         - name: leases
           hostPath:
             path: /var/lib/sandbox-networking

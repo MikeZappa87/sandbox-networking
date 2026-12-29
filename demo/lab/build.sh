@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
-root=$(cd "$(dirname "$0")/.." && pwd)
+root=$(cd "$(dirname "$0")/../.." && pwd)
 checkout=$(cd "${1:?provide a containerd checkout}" && pwd)
 export GOOS=linux CGO_ENABLED=0
 cd "$root"
@@ -14,4 +14,4 @@ cd "$checkout"
 for binary in containerd containerd-sandbox-init ctr containerd-shim-runc-v2 containerd-shim-sandboxed-runc-v2; do
     go build -o "$root/bin/$binary" "./cmd/$binary"
 done
-go build -o "$root/bin/sandboxlab" "$root/lab/main_linux.go"
+go build -o "$root/bin/sandboxlab" "$root/demo/lab/main_linux.go"

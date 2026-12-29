@@ -27,6 +27,13 @@ image=localhost/snet:lab
 podman_lab(){ podman --storage-driver=vfs --root "$work/images" --runroot "$work/run" "$@"; }
 podman_lab import --change 'ENTRYPOINT ["/pause"]' "$work/fs.tar" "$image"
 podman_lab save --format docker-archive -o "$work/image.tar" "$image"
+endpoint="$work/state/sandbox-providers/sandboxnet.sock"
+registry="$work/state/sandbox-registration/registration.sock"
+selection='sandbox_provider="sandboxnet"'
+if [[ ${STATIC_PROVIDER:-0} == 1 ]]; then
+    registry=
+    selection="sandbox_provider_socket=\"$endpoint\""
+fi
 cat > "$work/config" <<CFG
 version = 3
 [plugins.'io.containerd.cri.v1.images'.pinned_images]
@@ -37,15 +44,18 @@ conf_dir = "$work/cni"
 runtime_type="io.containerd.runc.v2"
 pod_annotations=["networking.sandbox.io/profile"]
 runtime_path="$PWD/containerd-shim-sandboxed-runc-v2"
-sandbox_provider_socket="$work/provider.sock"
+$selection
 sandboxer="shim"
 disable_pause_image_pull=true
 [plugins.'io.containerd.nri.v1.nri']
 disable = true
 CFG
+start_daemon(){
 ./containerd --config "$work/config" --root "$work/root" --state "$work/state" --address "$work/c.sock" >"$work/log" 2>&1 &
 daemon=$!
 for _ in {1..100}; do [[ -S $work/c.sock ]] && break; sleep .1; done
+}
+start_daemon
 ctr --address "$work/c.sock" -n k8s.io images import --local "$work/image.tar"
 cat > "$work/pod.json" <<JSON
 {"metadata":{"name":"agent","namespace":"sandboxnet","uid":"lab-uid"},"annotations":{"networking.sandbox.io/profile":"restricted-agent"},"pod_network":1,"linux":{},"log_directory":"$work/logs"}
@@ -57,7 +67,11 @@ echo "PASS provider handler rejected ordinary Pod before CNI"
 runpod(){ cri runp --runtime sandboxnet "$work/pod.json"; }
 if runpod >"$work/error" 2>&1; then exit 1; fi
 
-grep -q 'sandbox provider prepare' "$work/error"
+if [[ -n $registry ]]; then
+    grep -q 'not registered' "$work/error" || { cat "$work/error"; exit 1; }
+else
+    grep -q 'sandbox provider prepare' "$work/error"
+fi
 echo "PASS no provider blocked RunPodSandbox"
 task_config(){
     jq -n --arg name "$1" --arg image "$image" --arg script "$first_process" '{metadata:{name:$name},image:{image:$image},command:["/bin/sh","-c",$script],linux:{},log_path:($name+".log")}' > "$work/task.json"
@@ -108,7 +122,7 @@ users:
 CFG
 export KUBECONFIG="$work/kubeconfig"
 cat > "$work/router.json" <<CFG
-{"socket":"$work/provider.sock","stateDir":"$work/router","rollbackTimeout":"3s",
+{"socket":"$endpoint","registrationSocket":"$registry","stateDir":"$work/router","rollbackTimeout":"3s",
 "pins":{"/var/run/netns":"/run/netns","/run/netns":"/run/netns"},"runtimeClasses":["workload-lab"],"profiles":["sandboxnet/restricted-agent"],
 "providers":{"one":"$work/one.sock","two":"$work/two.sock"}}
 CFG
@@ -122,13 +136,34 @@ CFG
     backend_pid=$!
     for _ in {1..100}; do [[ -S $work/$1.sock ]] && break; sleep .05; done
 }
+registrations(){ grep -c 'registered sandbox provider sandboxnet' "$work/events" || true; }
+await_registration(){
+    for _ in {1..200}; do
+        if (( $(registrations) > $1 )); then return; fi
+        sleep .05
+    done
+    cat "$work/events"; exit 1
+}
 start_provider(){
+    touch "$work/events"
+    local count=$(registrations)
     ./sandboxnet-node serve "$work/router.json" >>"$work/events" 2>&1 &
     provider=$!
-    for _ in {1..100}; do [[ -S $work/provider.sock ]] && break; sleep .05; done
+    if [[ -n $registry ]]; then
+        await_registration "$count"
+    else
+        for _ in {1..100}; do [[ -S $endpoint ]] && break; sleep .05; done
+    fi
     sleep .1
 }
 start_provider
+if [[ -n $registry ]]; then
+    before=$(registrations)
+    kill "$daemon"; wait "$daemon" || true
+    start_daemon
+    await_registration "$before"
+    echo "PASS provider re-registered after containerd restart"
+fi
 backend one workload-uplink
 one=$backend_pid
 backend two wrong

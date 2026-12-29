@@ -50,3 +50,18 @@ message ReleaseSandboxResponse {}
 message ProviderConfig {
   string socket_path = 1;
 }
+
+// ProviderRegistration is served by containerd on a dedicated Unix socket.
+service ProviderRegistration {
+  // Register acknowledges a provider once and holds its registration until
+  // the stream ends. Providers must reconnect after a daemon restart.
+  rpc Register(RegisterRequest) returns (stream RegisterResponse);
+}
+
+message RegisterRequest {
+  // The operator selects names in runtime configuration. The endpoint is
+  // derived by containerd and cannot be supplied by a registering process.
+  string name = 1;
+}
+
+message RegisterResponse {}

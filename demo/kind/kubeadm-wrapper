@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+if [ "${1:-}" = init ] && [ ! -f /run/snet-loaded ]; then
+    case "$(uname -m)" in
+        aarch64) arch=arm64 ;;
+        x86_64) arch=amd64 ;;
+        *) echo "unsupported architecture" >&2; exit 1 ;;
+    esac
+    ctr -n k8s.io images import --local --platform "linux/$arch" --no-unpack /kind/snet-images.tar
+    touch /run/snet-loaded
+fi
+exec /usr/bin/kubeadm.real "$@"

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-package main
+package node
 
 import (
 	"encoding/json"
@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	sn "github.com/MikeZappa87/sandbox-networking"
@@ -17,6 +18,7 @@ import (
 type config struct {
 	Socket, StateDir, RollbackTimeout string
 	// Router settings. Map provider names to operator-owned Unix sockets.
+	RegistrationSocket       string
 	RuntimeClasses, Profiles []string
 	Providers                map[string]string
 	DefaultProvider          string
@@ -62,6 +64,9 @@ func (p *provider) validate() error {
 	p.rollback, err = time.ParseDuration(p.RollbackTimeout)
 	if err != nil || p.rollback <= 0 {
 		return errors.New("invalid rollbackTimeout")
+	}
+	if p.RegistrationSocket != "" && (!filepath.IsAbs(p.RegistrationSocket) || len(p.Providers) == 0 || !strings.HasSuffix(p.Socket, ".sock")) {
+		return errors.New("registration requires a router, an absolute registration socket and a .sock provider endpoint")
 	}
 	if len(p.Providers) > 0 {
 		if len(p.NetworkRefs)+len(p.Networks) > 0 || len(p.Profiles) == 0 || len(p.RuntimeClasses) == 0 {

@@ -6,7 +6,7 @@ below belongs to a separate lab.
 
 ## Historical CRI proxy experiment
 
-The [CRI proxy](../cmd/sandbox-cri-gate) holds CreateContainer for a Pod
+The [CRI proxy](../../cmd/sandbox-cri-gate) holds CreateContainer for a Pod
 with the `networking.sandbox.io/profile` annotation. This includes init
 containers, sidecars and application containers. No containerd patch is
 required. The kubelet must use the proxy as its runtime endpoint.
@@ -39,7 +39,7 @@ From the repository root, install the CRD as an administrator and build
 the binaries. Create the runtime directory with private permissions.
 
 ```sh
-kubectl apply -f kubernetes/profile.yaml
+kubectl apply -f spec/kubernetes/profile.yaml
 kubectl wait --for=condition=Established crd/networkprofiles.networking.sandbox.io
 go build -o bin/ ./cmd/...
 install -d -m 0700 /run/snet
@@ -102,5 +102,5 @@ This resource is a proposal only.
 
 ## Sandbox extensions
 
-The [native sandbox example](../CONTAINERD.md) uses a cooperating launcher
+The [native sandbox example](../../docs/CONTAINERD.md) uses a cooperating launcher
 and shim. Stock CRI does not populate this extension from the Pod profile.

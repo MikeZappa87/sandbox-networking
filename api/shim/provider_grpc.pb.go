@@ -178,3 +178,116 @@ var SandboxProvider_ServiceDesc = grpc.ServiceDesc{
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "provider.proto",
 }
+
+const (
+	ProviderRegistration_Register_FullMethodName = "/containerd.runtime.sandbox.provider.v1.ProviderRegistration/Register"
+)
+
+// ProviderRegistrationClient is the client API for ProviderRegistration service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// ProviderRegistration is served by containerd on a dedicated Unix socket.
+type ProviderRegistrationClient interface {
+	// Register acknowledges a provider once and holds its registration until
+	// the stream ends. Providers must reconnect after a daemon restart.
+	Register(ctx context.Context, in *RegisterRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[RegisterResponse], error)
+}
+
+type providerRegistrationClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewProviderRegistrationClient(cc grpc.ClientConnInterface) ProviderRegistrationClient {
+	return &providerRegistrationClient{cc}
+}
+
+func (c *providerRegistrationClient) Register(ctx context.Context, in *RegisterRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[RegisterResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &ProviderRegistration_ServiceDesc.Streams[0], ProviderRegistration_Register_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[RegisterRequest, RegisterResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ProviderRegistration_RegisterClient = grpc.ServerStreamingClient[RegisterResponse]
+
+// ProviderRegistrationServer is the server API for ProviderRegistration service.
+// All implementations must embed UnimplementedProviderRegistrationServer
+// for forward compatibility.
+//
+// ProviderRegistration is served by containerd on a dedicated Unix socket.
+type ProviderRegistrationServer interface {
+	// Register acknowledges a provider once and holds its registration until
+	// the stream ends. Providers must reconnect after a daemon restart.
+	Register(*RegisterRequest, grpc.ServerStreamingServer[RegisterResponse]) error
+	mustEmbedUnimplementedProviderRegistrationServer()
+}
+
+// UnimplementedProviderRegistrationServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedProviderRegistrationServer struct{}
+
+func (UnimplementedProviderRegistrationServer) Register(*RegisterRequest, grpc.ServerStreamingServer[RegisterResponse]) error {
+	return status.Errorf(codes.Unimplemented, "method Register not implemented")
+}
+func (UnimplementedProviderRegistrationServer) mustEmbedUnimplementedProviderRegistrationServer() {}
+func (UnimplementedProviderRegistrationServer) testEmbeddedByValue()                              {}
+
+// UnsafeProviderRegistrationServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to ProviderRegistrationServer will
+// result in compilation errors.
+type UnsafeProviderRegistrationServer interface {
+	mustEmbedUnimplementedProviderRegistrationServer()
+}
+
+func RegisterProviderRegistrationServer(s grpc.ServiceRegistrar, srv ProviderRegistrationServer) {
+	// If the following call pancis, it indicates UnimplementedProviderRegistrationServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&ProviderRegistration_ServiceDesc, srv)
+}
+
+func _ProviderRegistration_Register_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(RegisterRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(ProviderRegistrationServer).Register(m, &grpc.GenericServerStream[RegisterRequest, RegisterResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ProviderRegistration_RegisterServer = grpc.ServerStreamingServer[RegisterResponse]
+
+// ProviderRegistration_ServiceDesc is the grpc.ServiceDesc for ProviderRegistration service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var ProviderRegistration_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "containerd.runtime.sandbox.provider.v1.ProviderRegistration",
+	HandlerType: (*ProviderRegistrationServer)(nil),
+	Methods:     []grpc.MethodDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "Register",
+			Handler:       _ProviderRegistration_Register_Handler,
+			ServerStreams: true,
+		},
+	},
+	Metadata: "provider.proto",
+}

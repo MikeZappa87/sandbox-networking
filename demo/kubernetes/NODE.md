@@ -3,7 +3,7 @@
 Use a disposable Linux node with NetworkIsolatedPods support enabled,
 a dedicated sandboxnet namespace, rootful containerd, cgroup v2 and the
 experimental sandboxed-runc prerequisites. The upstream discussion is in
-[CONTAINERD.md](../CONTAINERD.md). This path does not route kubelet through
+[CONTAINERD.md](../../docs/CONTAINERD.md). This path does not route kubelet through
 the experimental proxy. No NRI plugin or default CNI attachment is used
 for the isolated workload. The provider Pod needs ordinary API connectivity.
 
@@ -40,23 +40,25 @@ and that an invalid requested profile still blocks startup.
 
 Use a clean sibling checkout of containerd at `574e99f71`. Apply the
 provider patch from this repository once. Skip these two commands if
-your checkout already contains the sandbox_provider_socket handler field.
+your checkout already contains the sandbox_provider handler field.
 The earlier networking-specific shim commit is incompatible.
 
 ```sh
-git -C ../containerd apply --check "$PWD/containerd-shim.patch"
-git -C ../containerd apply "$PWD/containerd-shim.patch"
+git -C ../containerd apply --check "$PWD/demo/containerd-shim.patch"
+git -C ../containerd apply "$PWD/demo/containerd-shim.patch"
 ```
 
 From the sandbox-networking root run
 
 ```sh
 set -e
-bash lab/build.sh ../containerd
-(cd bin && sudo bash ../lab/node.sh)
+bash demo/lab/build.sh ../containerd
+(cd bin && sudo bash ../demo/lab/node.sh)
+# Exercise the explicit socket alternative on the same disposable host.
+(cd bin && sudo env STATIC_PROVIDER=1 bash ../demo/lab/node.sh)
 ```
 
-The last command needs Linux, Podman, runc, static BusyBox, iproute2,
+The lab needs Linux, Podman, runc, static BusyBox, iproute2,
 Python 3, jq, findmnt and crictl with isolated Pod support. The lab requires an
 unused /run/sandbox-networking directory. It starts its own daemon and
 uses a loopback HTTP fixture for the Kubernetes API. Run it before deploying the node service.
@@ -72,11 +74,47 @@ Use a dedicated handler and a root-controlled Unix socket on each node.
 [plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.sandboxnet]
   runtime_type = "io.containerd.runc.v2"
   runtime_path = "/usr/local/bin/containerd-shim-sandboxed-runc-v2"
-  sandbox_provider_socket = "/run/sandbox-networking/provider.sock"
+  sandbox_provider = "sandboxnet"
   sandboxer = "shim"
   pod_annotations = ["networking.sandbox.io/profile"]
   disable_pause_image_pull = true
 ```
+
+### Provider registration
+
+With the default containerd state directory, a named handler enables two
+directories on the node. Adjust the paths in [node.yaml](node.yaml) if
+containerd uses a different state directory.
+
+1. The router listens on `/run/containerd/sandbox-providers/sandboxnet.sock`.
+   The filename supplies the provider name. Names start with a lowercase
+   letter and contain at most 63 lowercase letters, digits or hyphens.
+2. It opens a [Register stream](../../spec/shim/provider.proto) to
+   `/run/containerd/sandbox-registration/registration.sock`. Containerd
+   accepts one active registration per configured name. A socket file
+   alone cannot register a provider. The router reconnects on disconnect.
+3. Before selecting the endpoint for a new sandbox, CRI calls the standard
+   gRPC health Check method for `containerd.runtime.sandbox.provider.v1.SandboxProvider`
+   with a two-second deadline. A missing or unhealthy provider blocks that
+   handler. The router reports its own availability. PrepareSandbox still
+   verifies all requested backend attachments before startup.
+4. The shim receives the resolved socket. Cleanup uses the recorded path
+   even if registration has ended. Keep the same provider at this path until
+   all its leases are released.
+
+Only trusted administrators and providers should have access to these
+directories. The sample mounts registration read-only and the endpoint
+directory read-write into the router. Anyone with write access there can
+replace other providers' sockets. Use a single trusted router on shared nodes.
+
+For a fixed endpoint, replace `sandbox_provider` with
+`sandbox_provider_socket = "/run/sandbox-networking/provider.sock"`.
+Set the router's `socket` to the same path, omit `registrationSocket`,
+and remove the registration and endpoints volumes and mounts. This mode
+uses direct RPCs without registration or a health preflight. The two handler
+settings are mutually exclusive. Neither mode changes CRI NetworkReady.
+
+### Deploy the router
 
 Load the handler on the disposable node before labeling it. Keep CRI
 namespace pins under /run/netns or /var/run/netns. Verify the host pin
@@ -84,16 +122,16 @@ directory propagates new mounts into the provider container. Build the image for
 the image in its k8s.io containerd namespace. For a single test node, from the project root run
 
 ```sh
-docker build -t sandboxnet-node:lab -f kubernetes/Dockerfile .
+docker build -t sandboxnet-node:lab -f demo/kubernetes/Dockerfile .
 docker save sandboxnet-node:lab | sudo ctr -n k8s.io images import -
-kubectl apply -f kubernetes/network.yaml -f kubernetes/profile.yaml
+kubectl apply -f spec/kubernetes/network.yaml -f spec/kubernetes/profile.yaml
 kubectl wait --for=condition=Established crd/networks.networking.sandbox.io
 kubectl wait --for=condition=Established crd/networkprofiles.networking.sandbox.io
-kubectl apply -f kubernetes/node-networks.yaml -f kubernetes/node-profile.yaml
-kubectl apply -f kubernetes/node.yaml
+kubectl apply -f demo/kubernetes/node-networks.yaml -f demo/kubernetes/node-profile.yaml
+kubectl apply -f demo/kubernetes/node.yaml
 kubectl label node "$NODE" sandboxnet.io/handler=enabled
 kubectl rollout status -n kube-system daemonset/sandboxnet-provider
-kubectl apply -f kubernetes/node-pod.yaml
+kubectl apply -f demo/kubernetes/node-pod.yaml
 kubectl describe pod -n sandboxnet agent
 kubectl logs -n kube-system daemonset/sandboxnet-provider -c router
 kubectl logs -n kube-system daemonset/sandboxnet-provider -c provider
@@ -119,7 +157,9 @@ client-go using its service account or an explicit KUBECONFIG in the lab.
 
 | Setting | Owner and meaning |
 | --- | --- |
-| sandbox_provider_socket | Per-handler containerd setting. Choose a direct provider or the router. |
+| sandbox_provider | Select a registered provider by name. |
+| sandbox_provider_socket | Select an explicit endpoint instead. |
+| registrationSocket | Router setting for the containerd registration service. Omit for fixed endpoints. |
 | socket, stateDir, rollbackTimeout | Each service has its own socket and private persistent lease directory. Keep these under trusted host mounts. |
 | runtimeClasses, profiles | The router permits only listed RuntimeClasses and namespace/profile pairs. Align the Role and scheduling with the allowlist. |
 | providers, defaultProvider | Provider names map to distinct, trusted Unix sockets. Only legacy attachments use defaultProvider. |
@@ -186,7 +226,7 @@ their own orphan reconciliation.
 
 ## Implement a provider
 
-To bypass the router, serve [SandboxProvider](../api/shim/provider.proto)
+To bypass the router, serve [SandboxProvider](../../spec/shim/provider.proto)
 on the configured socket. Return a non-nil `PrepareSandboxResponse.network`.
 For isolated Pods, the reference router returns an empty network message.
 Missing results block creation and trigger release. A provider can supply
@@ -196,7 +236,7 @@ empty Kubernetes IP status. Release must be idempotent by sandbox ID.
 The following instructions apply to router backends.
 
 
-Implement the [NodeProvider RPCs](../api/network.proto) on an operator-owned
+Implement the [NodeProvider RPCs](../../spec/network.proto) on an operator-owned
 Unix socket. PrepareSandbox receives the sandbox ID, host namespace path,
 Pod identity, profile and resolved attachments for that provider. Each includes name,
 network_ref, interface_name, role and config_json. Validate the config and

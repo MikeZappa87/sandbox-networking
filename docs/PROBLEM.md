@@ -19,7 +19,7 @@ a containerd-owned gRPC contract and synchronous preparation in the
 experimental sandboxed-runc shim. Providers run out of process. The
 existing kubelet CRI protocol is unchanged.
 
-* **Kubernetes** selects a [dedicated RuntimeClass](kubernetes/NODE.md)
+* **Kubernetes** selects a [dedicated RuntimeClass](../demo/kubernetes/NODE.md)
   for a network-isolated Pod. The operator passes an allowlisted profile
   annotation through the existing handler. The shim sends the Pod
   identity and profile to a node router. The router checks the live Pod UID,
@@ -32,8 +32,7 @@ existing kubelet CRI protocol is unchanged.
   enforce that convention themselves.
 
 The Linux CRI lab used real containerd, runc and an external gRPC provider.
-Kubernetes API responses were fixtures. A live kubelet and DaemonSet run,
-real node reboot and guest device readiness remain open validation work.
+Kubernetes API responses were fixtures. The [kind lab](../demo/kind/) verified cold setup and release with a live kubelet and provider DaemonSet. Real node reboot and guest device readiness remain untested.
 
 ## Two separate guarantees
 
@@ -57,7 +56,7 @@ need to change its connections. Switching a bridge port changes reachability.
 Hotplug adds or removes a device in a running environment. A runtime can
 support startup configuration without supporting either live operation.
 
-**What we verified.** The [Linux startup tests](conformance/README.md)
+**What we verified.** The [Linux startup tests](../conformance/README.md)
 delayed the second network and observed no workload containers during the
 wait. The first workload processes checked both addresses and routes. A
 timeout blocked launch and removed the newly created veth pair. A conflicting
@@ -140,7 +139,7 @@ team can adopt those tests without adopting the daemon.
 
 Kata also accepted a first interface during a short startup window. That
 experiment did not demonstrate arbitrary device changes later in the session.
-See the [test matrix](conformance/README.md) and [Kata evidence](KATA.md).
+See the [test matrix](../conformance/README.md) and [Kata evidence](KATA.md).
 
 ## What adoption would change
 
@@ -171,4 +170,4 @@ is guest device handling, take the failing test to the runtime maintainers
 before proposing a new containerd or CRI-O API. If the gap is duplicated
 Linux lifecycle code, pilot the external library with one team.
 
-[Implementation contracts](spec/README.md) · [Lifecycle design](DESIGN.md) · [Run the prototype](README.md)
+[Implementation contracts](../spec/README.md) · [Lifecycle design](DESIGN.md) · [Run the prototype](../demo/README.md)

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
-root=$(cd "$(dirname "$0")/.." && pwd -P)
+root=$(cd "$(dirname "$0")/../.." && pwd -P)
 cd -P "${1:?containerd checkout required}"
 grep -q 'prepareProvider(ctx,' cmd/containerd-shim-sandboxed-runc-v2/sandbox/service.go || {
-    echo 'Apply the matching containerd-shim.patch before building the adapter' >&2
+    echo 'Apply the matching demo/containerd-shim.patch before building the adapter' >&2
     exit 1
 }
 tmp=$(mktemp -d)
@@ -50,8 +50,8 @@ inject("s.sandbox = inst", """if r.GetSandbox().GetExtensions()[providerKey] == 
 inject("for _, kv := range [][2]string{", """for k,v := range inst.nativeInfo {resp.Info[k]=v}
 """)
 (tmp/"service.go").write_text(native)
-(tmp/"overlay.json").write_text(json.dumps({"Replace":{str(service):str(tmp/"service.go"),str(dest):str(root/"lab/probe.go.txt")}}))
+(tmp/"overlay.json").write_text(json.dumps({"Replace":{str(service):str(tmp/"service.go"),str(dest):str(root/"demo/lab/probe.go.txt")}}))
 PY
 out="$root/bin/containerd-shim-netprobe-v2"
 GOOS=linux CGO_ENABLED=0 go build -overlay "$tmp/overlay.json" -o "$out" ./cmd/containerd-shim-sandboxed-runc-v2
-cp "$root/kubernetes/shim.json" "$out.json"
+cp "$root/demo/kubernetes/shim.json" "$out.json"

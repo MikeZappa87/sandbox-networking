@@ -3,7 +3,7 @@
 All results below are local ARM64 lab observations. Use a disposable Linux
 machine with root privileges. The scripts start private runtimes and create
 temporary namespace pins, links, sockets and local HTTP servers. Run from
-bin after the [build instructions](../README.md#containerd-integration).
+bin after the [build instructions](../demo/README.md#containerd-integration).
 
 | Path | Outcome | Evidence |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ bin after the [build instructions](../README.md#containerd-integration).
 | CRI v1 plus CRI-O 1.38.0 and crun 1.21 | PASS | Real pod and worker, primary eth0 IPv4 preserved |
 | Standalone Linux network namespace | PASS | HTTP from the namespace, cleanup on pin deletion |
 | runsc release-20261226.0, systrap and netstack | Guest experiment only | Late host interface absent in guest, bridge switch worked |
-| Kata Go 4.5.0 | Earlier guest experiment only | Startup rescan accepted first NIC, second NIC absent. See [Kata notes](../KATA.md) |
+| Kata Go 4.5.0 | Earlier guest experiment only | Startup rescan accepted first NIC, second NIC absent. See [Kata notes](../docs/KATA.md) |
 
 ## Cold plug
 
@@ -20,8 +20,8 @@ Use the prerequisites below plus nsenter and BusyBox sh, ip and grep.
 From the repository root run
 
 ```sh
-(cd bin && sudo bash ../lab/demo.sh cold)
-(cd bin && sudo env CRIO_BIN=/absolute/path/to/bin bash ../lab/crio.sh cold)
+(cd bin && sudo bash ../demo/lab/demo.sh cold)
+(cd bin && sudo env CRIO_BIN=/absolute/path/to/bin bash ../demo/lab/crio.sh cold)
 ```
 
 The profile checks timeout rollback, preservation of a foreign interface,
@@ -37,8 +37,8 @@ runc as described in the root README.
 
 ```sh
 cd bin
-sudo bash ../lab/demo.sh conformance
-sudo bash ../lab/standalone.sh
+sudo bash ../demo/lab/demo.sh conformance
+sudo bash ../demo/lab/standalone.sh
 ```
 
 For CRI-O use an idle, dedicated test VM with crun at /usr/bin/crun,
@@ -53,7 +53,7 @@ mkdir -p bin
 go build -o bin/sandboxctl ./cmd/sandboxctl
 go build -tags nocontainerd -o bin/cri-networkd ./cmd/sandbox-networkd
 cd bin
-sudo env CRIO_BIN=/absolute/path/to/bin bash ../lab/crio.sh
+sudo env CRIO_BIN=/absolute/path/to/bin bash ../demo/lab/crio.sh
 ```
 
 The test compares the primary address before and after changing secondary
@@ -69,7 +69,7 @@ Install a verified [runsc release](https://gvisor.dev/docs/user_guide/install/)
 and run from bin with an absolute executable path.
 
 ```sh
-sudo env RUNSC=/absolute/path/to/runsc bash ../lab/gvisor.sh
+sudo env RUNSC=/absolute/path/to/runsc bash ../demo/lab/gvisor.sh
 ```
 
 The script uses a dedicated runtime root and an OCI bundle with a pre-existing
@@ -88,23 +88,23 @@ Run the [cold plug](#cold-plug) prerequisites and build the normal lab
 binaries first. From the project root, with Python 3 available, run
 
 ```sh
-bash lab/build-probe.sh ../containerd
-(cd bin && sudo bash ../lab/demo.sh extension)
+bash demo/lab/build-probe.sh ../containerd
+(cd bin && sudo bash ../demo/lab/demo.sh extension)
 ```
 
-Start with the [generic shim lifecycle patch](../containerd-shim.patch).
+Start with the [generic shim lifecycle patch](../demo/containerd-shim.patch).
 A Go overlay adds one adapter source file to a separate shim executable.
 The adapter registers an internal plugin. The build copies the example
-[operator configuration](../kubernetes/shim.json) alongside it. Keep this
+[operator configuration](../demo/kubernetes/shim.json) alongside it. Keep this
 file with the executable when moving the lab.
 
-The launcher stores a [typed NetworkConfig](../api/network.proto) under
+The launcher stores a [typed NetworkConfig](../spec/network.proto) under
 `sandboxnet.v1.NetworkConfig` in `Sandbox.extensions`. The [SDK](../extension.go)
 packs the plan as protobuf Any. Each attempt has a fresh request ID. Every
 network listed is required. The namespace and sandbox ID come from the
 runtime. A plan cannot select an executable, socket or namespace path.
 
-The [external adapter](../lab/probe.go.txt) invokes the configured
+The [external adapter](../demo/lab/probe.go.txt) invokes the configured
 `sandboxctl apply-extension` during CreateSandbox. This lab uses a local
 static provider and Linux attacher. Prepare verifies owned links, addresses
 and routes before the helper returns the request ID. Keep the binaries

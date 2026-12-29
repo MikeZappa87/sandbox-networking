@@ -66,7 +66,7 @@ See [the shim proposal](CONTAINERD.md) for the separate CRI lifecycle.
 
 Keep Linux networking external. A remote controller Update is unnecessary
 for either backend. The upstream client routing fix landed in `59e335b86` and is
-included in the base used by the [shim patch](containerd-shim.patch). At 8a19275ea the proxy omitted ControllerUpdateRequest.sandboxer,
+included in the base used by the [shim patch](../demo/containerd-shim.patch). At 8a19275ea the proxy omitted ControllerUpdateRequest.sandboxer,
 so the daemon rejected the request before dispatch. With the client field
 populated, the same unmodified daemon forwarded a typed extension probe to
 sandboxed runc, which returned Unimplemented. This confirms dispatch only.

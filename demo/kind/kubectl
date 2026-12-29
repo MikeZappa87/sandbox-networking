@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+set -euo pipefail
+exec limactl shell --workdir /tmp "${LIMA_INSTANCE:-vmo-kind}" -- bash -c '
+    root=$HOME/.local/share/sandboxnet-kind
+    exec "$root/tools/kubectl" --kubeconfig "$root/$0/kubeconfig" "$@"
+' "${NAME:-sandboxnet}" "$@"

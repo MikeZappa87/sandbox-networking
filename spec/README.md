@@ -1,10 +1,44 @@
 # Sandbox networking contracts (experimental)
 
-## Scope and responsibilities
+## Choose a contract
+
+| Integration | Definition | Responsibilities |
+| --- | --- | --- |
+| Runtime to provider | [SandboxProvider](shim/provider.proto) | Prepare the sandbox network synchronously and release it by ID. |
+| Provider to containerd | [ProviderRegistration](shim/provider.proto) | Hold an optional registration stream for a named endpoint. |
+| Router to backend | [NodeProvider](network.proto) | Apply the resolved attachments assigned to one backend. |
+| Per-sandbox client | [NetworkProvider](network.proto) | Prepare, attach, detach, inspect and list interfaces. |
+| Kubernetes router configuration | [Network](kubernetes/network.yaml) and [NetworkProfile](kubernetes/profile.yaml) | Describe provider configuration and bind networks to interfaces. |
+
+## Runtime provider lifecycle
+
+The shim protocol here mirrors the proposed containerd API. The
+[network result](shim/types/network.proto) is shared with SandboxAttachments.
+The direct provider consumes the sandbox ID, network namespace path and
+annotations. It must return a network message after successful preparation.
+An empty message reports no addresses. An absent message fails preparation.
+
+Release must tolerate duplicate calls, unknown IDs and partial preparation.
+Preserve enough ownership information to recover after process loss. A provider
+can receive release after its registration has ended.
+
+For named providers, serve `<name>.sock` in the operator's provider directory
+and open a Register stream. One acknowledgment establishes the registration.
+Disconnect ends it. Reconnect after daemon restart. Serve the standard gRPC
+health service for `containerd.runtime.sandbox.provider.v1.SandboxProvider`.
+Fixed endpoints skip registration and health preflight.
+
+The Kubernetes resources and NodeProvider API are specific to the optional
+router. A direct implementation only needs the files under [shim/](shim/).
+Use that directory as the protobuf import root. For the per-sandbox and
+router protocols use [network.proto](network.proto) separately.
+Generated Go bindings remain in [api/](../api/).
+
+## Go SDK and per-sandbox service
 
 A sandbox may have a pinned network namespace before runtime creation. The caller selects a manager,
 a runtime attacher and a provisioning implementation independently. The
-[Go contracts](../contracts.go) are the extension points. The [wire service](../api/network.proto)
+[Go contracts](../contracts.go) are the extension points. The [wire service](network.proto)
 combines provisioning and attachment for callers. It is an experimental API,
 with one trusted socket per sandbox. No runtime must implement this protocol
 to participate in the host namespace profile.
@@ -101,8 +135,9 @@ separately. They do not count as passing the Linux profile.
   result across retries. A plugin doing the whole attachment must not be
   followed by a second attacher that creates a duplicate link.
 * [NRI](https://github.com/containerd/nri) supplies lifecycle callbacks and
-  resource adaptation in supporting runtimes. A future NRI integration could
-  trigger reconciliation. The current controller runs without it.
+  resource adaptation in supporting runtimes. Its RunPodSandbox hook can
+  gate workload creation. The [shim provider](../docs/CONTAINERD.md#why-not-nri)
+  runs earlier so StartSandbox can return the network attachment.
 * [Multus Dynamic Networks Controller](https://github.com/k8snetworkplumbingwg/multus-dynamic-networks-controller)
   connects changes to Kubernetes network selections to network operations.
   Do not run two reconcilers against the same attachments. This project
