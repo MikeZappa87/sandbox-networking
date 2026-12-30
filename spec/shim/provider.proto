@@ -59,9 +59,10 @@ service ProviderRegistration {
 }
 
 message RegisterRequest {
-  // The operator selects names in runtime configuration. The endpoint is
-  // derived by containerd and cannot be supplied by a registering process.
+  // The endpoint is derived by containerd from the stable name.
   string name = 1;
+  // Supports primary Pod networking. Node policy must separately select it.
+  bool primary_network = 2;
 }
 
 message RegisterResponse {}

@@ -19,6 +19,7 @@ type config struct {
 	Socket, StateDir, RollbackTimeout string
 	// Router settings. Map provider names to operator-owned Unix sockets.
 	RegistrationSocket       string
+	PrimaryNetwork           bool
 	RuntimeClasses, Profiles []string
 	Providers                map[string]string
 	DefaultProvider          string

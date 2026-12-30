@@ -269,11 +269,12 @@ func (x *ProviderConfig) GetSocketPath() string {
 
 type RegisterRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The operator selects names in runtime configuration. The endpoint is
-	// derived by containerd and cannot be supplied by a registering process.
-	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// The endpoint is derived by containerd from the stable name.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Supports primary Pod networking. Node policy must separately select it.
+	PrimaryNetwork bool `protobuf:"varint,2,opt,name=primary_network,json=primaryNetwork,proto3" json:"primary_network,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *RegisterRequest) Reset() {
@@ -311,6 +312,13 @@ func (x *RegisterRequest) GetName() string {
 		return x.Name
 	}
 	return ""
+}
+
+func (x *RegisterRequest) GetPrimaryNetwork() bool {
+	if x != nil {
+		return x.PrimaryNetwork
+	}
+	return false
 }
 
 type RegisterResponse struct {
@@ -371,9 +379,10 @@ const file_provider_proto_rawDesc = "" +
 	"\x16ReleaseSandboxResponse\"1\n" +
 	"\x0eProviderConfig\x12\x1f\n" +
 	"\vsocket_path\x18\x01 \x01(\tR\n" +
-	"socketPath\"%\n" +
+	"socketPath\"N\n" +
 	"\x0fRegisterRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12'\n" +
+	"\x0fprimary_network\x18\x02 \x01(\bR\x0eprimaryNetwork\"\x12\n" +
 	"\x10RegisterResponse2\xb5\x02\n" +
 	"\x0fSandboxProvider\x12\x8f\x01\n" +
 	"\x0ePrepareSandbox\x12=.containerd.runtime.sandbox.provider.v1.PrepareSandboxRequest\x1a>.containerd.runtime.sandbox.provider.v1.PrepareSandboxResponse\x12\x8f\x01\n" +

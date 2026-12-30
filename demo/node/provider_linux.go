@@ -59,7 +59,8 @@ func (p *provider) resolve(ctx context.Context, q *pb.NodeRequest) ([]group, err
 		return nil, err
 	}
 	m := pod.Metadata
-	if m.UID != q.Uid || m.Name != q.Pod || m.Namespace != q.Namespace || m.DeletionTimestamp != nil || m.Annotations[annotation] != q.Profile || pod.Spec.HostNetwork || pod.Spec.PodNetwork != "Isolated" || !slices.Contains(p.RuntimeClasses, pod.Spec.RuntimeClassName) {
+	allowedNetwork := pod.Spec.PodNetwork == "Isolated" || (p.PrimaryNetwork && (pod.Spec.PodNetwork == "" || pod.Spec.PodNetwork == "Default"))
+	if m.UID != q.Uid || m.Name != q.Pod || m.Namespace != q.Namespace || m.DeletionTimestamp != nil || m.Annotations[annotation] != q.Profile || pod.Spec.HostNetwork || !allowedNetwork || !slices.Contains(p.RuntimeClasses, pod.Spec.RuntimeClassName) {
 		return nil, errors.New("pod mismatch")
 	}
 	var profile struct {

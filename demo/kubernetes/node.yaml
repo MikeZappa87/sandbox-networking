@@ -58,7 +58,8 @@ data:
       "stateDir": "/var/lib/sandbox-networking/router",
       "rollbackTimeout": "4s",
       "pins": {"/run/netns": "/host/netns", "/var/run/netns": "/host/netns"},
-      "runtimeClasses": ["sandboxnet"],
+      "primaryNetwork": true,
+      "runtimeClasses": ["sandboxnet", "sandboxnet-primary"],
       "profiles": ["sandboxnet/restricted-agent"],
       "defaultProvider": "lab",
       "providers": {"lab": "/run/sandbox-networking/lab.sock"}

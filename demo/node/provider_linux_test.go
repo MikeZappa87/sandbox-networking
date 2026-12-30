@@ -168,3 +168,20 @@ func TestOrphanRecovery(t *testing.T) {
 	}
 	exists(true)
 }
+
+func TestPrimaryAddress(t *testing.T) {
+	a := &pb.ResolvedAttachment{Role: "primary", ConfigJson: []byte(`{"address":"192.0.2.2/30"}`)}
+	groups := []group{{Attachments: []*pb.ResolvedAttachment{{Role: "secondary", ConfigJson: []byte(`{"address":"198.51.100.2/30"}`)}, a}}}
+	ip, err := primaryAddress(groups)
+	if err != nil || ip != "192.0.2.2" {
+		t.Fatalf("primary address %q: %v", ip, err)
+	}
+	a.ConfigJson = []byte(`{"address":"invalid"}`)
+	if _, err := primaryAddress(groups); err == nil {
+		t.Fatal("accepted malformed primary address")
+	}
+	a.Role = "secondary"
+	if ip, err := primaryAddress(groups); ip != "" || err != nil {
+		t.Fatalf("reported secondary address %q: %v", ip, err)
+	}
+}

@@ -82,7 +82,7 @@ Use a dedicated handler and a root-controlled Unix socket on each node.
 
 ### Provider registration
 
-With the default containerd state directory, a named handler enables two
+With the default containerd state directory, a named or dynamically selectable shim handler enables two
 directories on the node. Adjust the paths in [node.yaml](node.yaml) if
 containerd uses a different state directory.
 
@@ -91,7 +91,7 @@ containerd uses a different state directory.
    letter and contain at most 63 lowercase letters, digits or hyphens.
 2. It opens a [Register stream](../../spec/shim/provider.proto) to
    `/run/containerd/sandbox-registration/registration.sock`. Containerd
-   accepts one active registration per configured name. A socket file
+   accepts one active registration per stable name. Unlisted names must advertise primary networking. A socket file
    alone cannot register a provider. The router reconnects on disconnect.
 3. Before selecting the endpoint for a new sandbox, CRI calls the standard
    gRPC health Check method for `containerd.runtime.sandbox.provider.v1.SandboxProvider`
@@ -228,7 +228,9 @@ their own orphan reconciliation.
 
 To bypass the router, serve [SandboxProvider](../../spec/shim/provider.proto)
 on the configured socket. Return a non-nil `PrepareSandboxResponse.network`.
-For isolated Pods, the reference router returns an empty network message.
+With `primaryNetwork` enabled the sample router accepts ordinary Pods
+subject to the existing identity, profile and RuntimeClass checks. It
+reports the static primary address. See [operator selection](../../docs/CONTAINERD.md#primary-network-ownership).
 Missing results block creation and trigger release. A provider can supply
 `primary_ip` and `additional_ips` for the sandbox, but isolated Pods retain
 empty Kubernetes IP status. Release must be idempotent by sandbox ID.

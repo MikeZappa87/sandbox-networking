@@ -103,7 +103,7 @@ func serve(path string) error {
 		h.SetServingStatus(shim.SandboxProvider_ServiceDesc.ServiceName, healthpb.HealthCheckResponse_SERVING)
 		defer h.Shutdown()
 		if p.RegistrationSocket != "" {
-			go registerProvider(ctx, p.RegistrationSocket, p.Socket)
+			go registerProvider(ctx, p.RegistrationSocket, p.Socket, p.PrimaryNetwork)
 		}
 		if len(p.Pins) > 0 {
 			go p.recoverLeases(ctx)

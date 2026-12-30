@@ -55,6 +55,14 @@ containerdConfigPatches:
     disable_pause_image_pull = true
   [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.sandboxnet.options]
     SystemdCgroup = true
+  [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.sandboxnet-primary]
+    runtime_type = "io.containerd.runc.v2"
+    runtime_path = "/usr/local/bin/containerd-shim-sandboxed-runc-v2"
+    sandboxer = "shim"
+    pod_annotations = ["networking.sandbox.io/profile"]
+    disable_pause_image_pull = true
+  [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.sandboxnet-primary.options]
+    SystemdCgroup = true
 CFG
 kind create cluster --retain --name "$name" --kubeconfig "$KUBECONFIG" --config "$work/kind.yaml" --image "$image" --wait 120s
 echo "KUBECONFIG=$KUBECONFIG"

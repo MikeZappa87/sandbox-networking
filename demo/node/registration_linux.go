@@ -17,7 +17,7 @@ import (
 
 // Keep serving release calls while containerd restarts. Registration only
 // determines whether a new sandbox can select this router.
-func registerProvider(ctx context.Context, registry, socket string) {
+func registerProvider(ctx context.Context, registry, socket string, primary bool) {
 	name := strings.TrimSuffix(filepath.Base(socket), ".sock")
 	target := url.URL{Scheme: "unix", Path: registry}
 	conn, err := grpc.NewClient(target.String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
@@ -33,7 +33,7 @@ func registerProvider(ctx context.Context, registry, socket string) {
 	client := shim.NewProviderRegistrationClient(conn)
 	delay := time.Second
 	for ctx.Err() == nil {
-		stream, err := client.Register(ctx, &shim.RegisterRequest{Name: name}, grpc.WaitForReady(true))
+		stream, err := client.Register(ctx, &shim.RegisterRequest{Name: name, PrimaryNetwork: primary}, grpc.WaitForReady(true))
 		if err == nil {
 			if _, err = stream.Recv(); err == nil {
 				log.Printf("registered sandbox provider %s", name)

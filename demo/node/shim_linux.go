@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -34,7 +35,43 @@ func (s *shimRouter) PrepareSandbox(ctx context.Context, in *shim.PrepareSandbox
 	if err != nil {
 		return nil, err
 	}
-	return &shim.PrepareSandboxResponse{Network: &types.SandboxNetwork{}}, nil
+	network := &types.SandboxNetwork{}
+	if s.p.PrimaryNetwork {
+		data, err := os.ReadFile(s.p.leasePath(q.SandboxId))
+		if err != nil {
+			return nil, err
+		}
+		var record lease
+		if err := json.Unmarshal(data, &record); err != nil {
+			return nil, err
+		}
+		network.PrimaryIp, err = primaryAddress(record.Groups)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return &shim.PrepareSandboxResponse{Network: network}, nil
+}
+
+// Only a verified primary link can supply a Pod address in the static demo.
+func primaryAddress(groups []group) (string, error) {
+	for _, g := range groups {
+		for _, a := range g.Attachments {
+			if a.Role != "primary" {
+				continue
+			}
+			var cfg struct{ Address string }
+			if err := json.Unmarshal(a.ConfigJson, &cfg); err != nil {
+				return "", err
+			}
+			prefix, err := netip.ParsePrefix(cfg.Address)
+			if err != nil {
+				return "", err
+			}
+			return prefix.Addr().String(), nil
+		}
+	}
+	return "", nil
 }
 
 func (s *shimRouter) ReleaseSandbox(ctx context.Context, in *shim.ReleaseSandboxRequest) (*shim.ReleaseSandboxResponse, error) {

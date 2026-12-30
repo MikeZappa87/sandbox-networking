@@ -12,10 +12,10 @@ index 7c097c062..6e05a9017 100644
  bin/containerd-sandbox-init: cmd/containerd-sandbox-init FORCE # PID 1 of a shared pod PID namespace for the sandboxed shim, static like the shims
  	@echo "$(WHALE) $@"
 diff --git a/api/next.txtpb b/api/next.txtpb
-index cd92f9def..4180a914c 100644
+index cd92f9def..f8ab7810f 100644
 --- a/api/next.txtpb
 +++ b/api/next.txtpb
-@@ -26389,6 +26389,904 @@ file: {
+@@ -26389,6 +26389,951 @@ file: {
      is_syntax_unspecified: false
    }
  }
@@ -286,6 +286,13 @@ index cd92f9def..4180a914c 100644
 +      type: TYPE_STRING
 +      json_name: "name"
 +    }
++    field: {
++      name: "primary_network"
++      number: 2
++      label: LABEL_OPTIONAL
++      type: TYPE_BOOL
++      json_name: "primaryNetwork"
++    }
 +  }
 +  message_type: {
 +    name: "RegisterResponse"
@@ -319,7 +326,7 @@ index cd92f9def..4180a914c 100644
 +    location: {
 +      span: 16
 +      span: 0
-+      span: 66
++      span: 67
 +      span: 27
 +    }
 +    location: {
@@ -837,7 +844,7 @@ index cd92f9def..4180a914c 100644
 +      path: 5
 +      span: 60
 +      span: 0
-+      span: 64
++      span: 65
 +      span: 1
 +    }
 +    location: {
@@ -853,10 +860,10 @@ index cd92f9def..4180a914c 100644
 +      path: 5
 +      path: 2
 +      path: 0
-+      span: 63
++      span: 62
 +      span: 2
 +      span: 18
-+      leading_comments: " The operator selects names in runtime configuration. The endpoint is\n derived by containerd and cannot be supplied by a registering process.\n"
++      leading_comments: " The endpoint is derived by containerd from the stable name.\n"
 +    }
 +    location: {
 +      path: 4
@@ -864,7 +871,7 @@ index cd92f9def..4180a914c 100644
 +      path: 2
 +      path: 0
 +      path: 5
-+      span: 63
++      span: 62
 +      span: 2
 +      span: 8
 +    }
@@ -874,7 +881,7 @@ index cd92f9def..4180a914c 100644
 +      path: 2
 +      path: 0
 +      path: 1
-+      span: 63
++      span: 62
 +      span: 9
 +      span: 13
 +    }
@@ -884,14 +891,54 @@ index cd92f9def..4180a914c 100644
 +      path: 2
 +      path: 0
 +      path: 3
-+      span: 63
++      span: 62
 +      span: 16
 +      span: 17
 +    }
 +    location: {
 +      path: 4
++      path: 5
++      path: 2
++      path: 1
++      span: 64
++      span: 2
++      span: 27
++      leading_comments: " Supports primary Pod networking. Node policy must separately select it.\n"
++    }
++    location: {
++      path: 4
++      path: 5
++      path: 2
++      path: 1
++      path: 5
++      span: 64
++      span: 2
++      span: 6
++    }
++    location: {
++      path: 4
++      path: 5
++      path: 2
++      path: 1
++      path: 1
++      span: 64
++      span: 7
++      span: 22
++    }
++    location: {
++      path: 4
++      path: 5
++      path: 2
++      path: 1
++      path: 3
++      span: 64
++      span: 25
++      span: 26
++    }
++    location: {
++      path: 4
 +      path: 6
-+      span: 66
++      span: 67
 +      span: 0
 +      span: 27
 +    }
@@ -899,7 +946,7 @@ index cd92f9def..4180a914c 100644
 +      path: 4
 +      path: 6
 +      path: 1
-+      span: 66
++      span: 67
 +      span: 8
 +      span: 24
 +    }
@@ -920,7 +967,7 @@ index cd92f9def..4180a914c 100644
  file: {
    name: "types/metrics.proto"
    package: "containerd.types"
-@@ -26936,6 +27834,7 @@ file: {
+@@ -26936,6 +27881,7 @@ file: {
    dependency: "google/protobuf/any.proto"
    dependency: "google/protobuf/timestamp.proto"
    dependency: "types/mount.proto"
@@ -928,7 +975,7 @@ index cd92f9def..4180a914c 100644
    message_type: {
      name: "Sandbox"
      field: {
-@@ -27321,6 +28220,14 @@ file: {
+@@ -27321,6 +28267,14 @@ file: {
        type_name: ".containerd.types.LinuxNamespace"
        json_name: "linuxNamespaces"
      }
@@ -943,7 +990,7 @@ index cd92f9def..4180a914c 100644
    }
    message_type: {
      name: "RuncSandboxConfig"
-@@ -27406,7 +28313,7 @@ file: {
+@@ -27406,7 +28360,7 @@ file: {
      location: {
        span: 16
        span: 0
@@ -952,7 +999,7 @@ index cd92f9def..4180a914c 100644
        span: 1
      }
      location: {
-@@ -27443,25 +28350,32 @@ file: {
+@@ -27443,25 +28397,32 @@ file: {
        span: 0
        span: 27
      }
@@ -989,7 +1036,7 @@ index cd92f9def..4180a914c 100644
        span: 1
        leading_comments: " Sandbox represents a sandbox metadata object that keeps all info required by controller to\n work with a particular instance.\n"
      }
-@@ -27469,7 +28383,7 @@ file: {
+@@ -27469,7 +28430,7 @@ file: {
        path: 4
        path: 0
        path: 1
@@ -998,7 +1045,7 @@ index cd92f9def..4180a914c 100644
        span: 8
        span: 15
      }
-@@ -27478,7 +28392,7 @@ file: {
+@@ -27478,7 +28439,7 @@ file: {
        path: 0
        path: 2
        path: 0
@@ -1007,7 +1054,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 24
        leading_comments: " SandboxID is a unique instance identifier within namespace\n"
-@@ -27489,7 +28403,7 @@ file: {
+@@ -27489,7 +28450,7 @@ file: {
        path: 2
        path: 0
        path: 5
@@ -1016,7 +1063,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 8
      }
-@@ -27499,7 +28413,7 @@ file: {
+@@ -27499,7 +28460,7 @@ file: {
        path: 2
        path: 0
        path: 1
@@ -1025,7 +1072,7 @@ index cd92f9def..4180a914c 100644
        span: 9
        span: 19
      }
-@@ -27509,7 +28423,7 @@ file: {
+@@ -27509,7 +28470,7 @@ file: {
        path: 2
        path: 0
        path: 3
@@ -1034,7 +1081,7 @@ index cd92f9def..4180a914c 100644
        span: 22
        span: 23
      }
-@@ -27518,9 +28432,9 @@ file: {
+@@ -27518,9 +28479,9 @@ file: {
        path: 0
        path: 3
        path: 0
@@ -1046,7 +1093,7 @@ index cd92f9def..4180a914c 100644
        span: 3
      }
      location: {
-@@ -27529,7 +28443,7 @@ file: {
+@@ -27529,7 +28490,7 @@ file: {
        path: 3
        path: 0
        path: 1
@@ -1055,7 +1102,7 @@ index cd92f9def..4180a914c 100644
        span: 10
        span: 17
      }
-@@ -27540,7 +28454,7 @@ file: {
+@@ -27540,7 +28501,7 @@ file: {
        path: 0
        path: 2
        path: 0
@@ -1064,7 +1111,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 20
        leading_comments: " Name is the name of the runtime.\n"
-@@ -27553,7 +28467,7 @@ file: {
+@@ -27553,7 +28514,7 @@ file: {
        path: 2
        path: 0
        path: 5
@@ -1073,7 +1120,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 10
      }
-@@ -27565,7 +28479,7 @@ file: {
+@@ -27565,7 +28526,7 @@ file: {
        path: 2
        path: 0
        path: 1
@@ -1082,7 +1129,7 @@ index cd92f9def..4180a914c 100644
        span: 11
        span: 15
      }
-@@ -27577,7 +28491,7 @@ file: {
+@@ -27577,7 +28538,7 @@ file: {
        path: 2
        path: 0
        path: 3
@@ -1091,7 +1138,7 @@ index cd92f9def..4180a914c 100644
        span: 18
        span: 19
      }
-@@ -27588,7 +28502,7 @@ file: {
+@@ -27588,7 +28549,7 @@ file: {
        path: 0
        path: 2
        path: 1
@@ -1100,7 +1147,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 36
        leading_comments: " Options specify additional runtime initialization options for the shim (this data will be available in StartShim).\n Typically this data expected to be runtime shim implementation specific.\n"
-@@ -27601,7 +28515,7 @@ file: {
+@@ -27601,7 +28562,7 @@ file: {
        path: 2
        path: 1
        path: 6
@@ -1109,7 +1156,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 23
      }
-@@ -27613,7 +28527,7 @@ file: {
+@@ -27613,7 +28574,7 @@ file: {
        path: 2
        path: 1
        path: 1
@@ -1118,7 +1165,7 @@ index cd92f9def..4180a914c 100644
        span: 24
        span: 31
      }
-@@ -27625,7 +28539,7 @@ file: {
+@@ -27625,7 +28586,7 @@ file: {
        path: 2
        path: 1
        path: 3
@@ -1127,7 +1174,7 @@ index cd92f9def..4180a914c 100644
        span: 34
        span: 35
      }
-@@ -27634,7 +28548,7 @@ file: {
+@@ -27634,7 +28595,7 @@ file: {
        path: 0
        path: 2
        path: 1
@@ -1136,7 +1183,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 22
        leading_comments: " Runtime specifies which runtime to use for executing this container.\n"
-@@ -27645,7 +28559,7 @@ file: {
+@@ -27645,7 +28606,7 @@ file: {
        path: 2
        path: 1
        path: 6
@@ -1145,7 +1192,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 9
      }
-@@ -27655,7 +28569,7 @@ file: {
+@@ -27655,7 +28616,7 @@ file: {
        path: 2
        path: 1
        path: 1
@@ -1154,7 +1201,7 @@ index cd92f9def..4180a914c 100644
        span: 10
        span: 17
      }
-@@ -27665,7 +28579,7 @@ file: {
+@@ -27665,7 +28626,7 @@ file: {
        path: 2
        path: 1
        path: 3
@@ -1163,7 +1210,7 @@ index cd92f9def..4180a914c 100644
        span: 20
        span: 21
      }
-@@ -27674,7 +28588,7 @@ file: {
+@@ -27674,7 +28635,7 @@ file: {
        path: 0
        path: 2
        path: 2
@@ -1172,7 +1219,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 51
        leading_comments: " Spec is sandbox configuration (kin of OCI runtime spec), spec's data will be written to a config.json file in the\n bundle directory (similary to OCI spec).\n\n Deprecated: use `config` instead.\n"
-@@ -27685,7 +28599,7 @@ file: {
+@@ -27685,7 +28646,7 @@ file: {
        path: 2
        path: 2
        path: 6
@@ -1181,7 +1228,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 21
      }
-@@ -27695,7 +28609,7 @@ file: {
+@@ -27695,7 +28656,7 @@ file: {
        path: 2
        path: 2
        path: 1
@@ -1190,7 +1237,7 @@ index cd92f9def..4180a914c 100644
        span: 22
        span: 26
      }
-@@ -27705,7 +28619,7 @@ file: {
+@@ -27705,7 +28666,7 @@ file: {
        path: 2
        path: 2
        path: 3
@@ -1199,7 +1246,7 @@ index cd92f9def..4180a914c 100644
        span: 29
        span: 30
      }
-@@ -27715,7 +28629,7 @@ file: {
+@@ -27715,7 +28676,7 @@ file: {
        path: 2
        path: 2
        path: 8
@@ -1208,7 +1255,7 @@ index cd92f9def..4180a914c 100644
        span: 31
        span: 50
      }
-@@ -27726,7 +28640,7 @@ file: {
+@@ -27726,7 +28687,7 @@ file: {
        path: 2
        path: 8
        path: 3
@@ -1217,7 +1264,7 @@ index cd92f9def..4180a914c 100644
        span: 32
        span: 49
      }
-@@ -27735,7 +28649,7 @@ file: {
+@@ -27735,7 +28696,7 @@ file: {
        path: 0
        path: 2
        path: 3
@@ -1226,7 +1273,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 33
        leading_comments: " Labels provides an area to include arbitrary data on containers.\n"
-@@ -27746,7 +28660,7 @@ file: {
+@@ -27746,7 +28707,7 @@ file: {
        path: 2
        path: 3
        path: 6
@@ -1235,7 +1282,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 21
      }
-@@ -27756,7 +28670,7 @@ file: {
+@@ -27756,7 +28717,7 @@ file: {
        path: 2
        path: 3
        path: 1
@@ -1244,7 +1291,7 @@ index cd92f9def..4180a914c 100644
        span: 22
        span: 28
      }
-@@ -27766,7 +28680,7 @@ file: {
+@@ -27766,7 +28727,7 @@ file: {
        path: 2
        path: 3
        path: 3
@@ -1253,7 +1300,7 @@ index cd92f9def..4180a914c 100644
        span: 31
        span: 32
      }
-@@ -27775,7 +28689,7 @@ file: {
+@@ -27775,7 +28736,7 @@ file: {
        path: 0
        path: 2
        path: 4
@@ -1262,7 +1309,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 43
        leading_comments: " CreatedAt is the time the container was first created.\n"
-@@ -27786,7 +28700,7 @@ file: {
+@@ -27786,7 +28747,7 @@ file: {
        path: 2
        path: 4
        path: 6
@@ -1271,7 +1318,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 27
      }
-@@ -27796,7 +28710,7 @@ file: {
+@@ -27796,7 +28757,7 @@ file: {
        path: 2
        path: 4
        path: 1
@@ -1280,7 +1327,7 @@ index cd92f9def..4180a914c 100644
        span: 28
        span: 38
      }
-@@ -27806,7 +28720,7 @@ file: {
+@@ -27806,7 +28767,7 @@ file: {
        path: 2
        path: 4
        path: 3
@@ -1289,7 +1336,7 @@ index cd92f9def..4180a914c 100644
        span: 41
        span: 42
      }
-@@ -27815,7 +28729,7 @@ file: {
+@@ -27815,7 +28776,7 @@ file: {
        path: 0
        path: 2
        path: 5
@@ -1298,7 +1345,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 43
        leading_comments: " UpdatedAt is the last time the container was mutated.\n"
-@@ -27826,7 +28740,7 @@ file: {
+@@ -27826,7 +28787,7 @@ file: {
        path: 2
        path: 5
        path: 6
@@ -1307,7 +1354,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 27
      }
-@@ -27836,7 +28750,7 @@ file: {
+@@ -27836,7 +28797,7 @@ file: {
        path: 2
        path: 5
        path: 1
@@ -1316,7 +1363,7 @@ index cd92f9def..4180a914c 100644
        span: 28
        span: 38
      }
-@@ -27846,7 +28760,7 @@ file: {
+@@ -27846,7 +28807,7 @@ file: {
        path: 2
        path: 5
        path: 3
@@ -1325,7 +1372,7 @@ index cd92f9def..4180a914c 100644
        span: 41
        span: 42
      }
-@@ -27855,7 +28769,7 @@ file: {
+@@ -27855,7 +28816,7 @@ file: {
        path: 0
        path: 2
        path: 6
@@ -1334,7 +1381,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 50
        leading_comments: " Extensions are client-specified data stored with the sandbox, keyed by a\n unique name. A shim ignores an extension that it does not recognize.\n"
-@@ -27866,7 +28780,7 @@ file: {
+@@ -27866,7 +28827,7 @@ file: {
        path: 2
        path: 6
        path: 6
@@ -1343,7 +1390,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 34
      }
-@@ -27876,7 +28790,7 @@ file: {
+@@ -27876,7 +28837,7 @@ file: {
        path: 2
        path: 6
        path: 1
@@ -1352,7 +1399,7 @@ index cd92f9def..4180a914c 100644
        span: 35
        span: 45
      }
-@@ -27886,7 +28800,7 @@ file: {
+@@ -27886,7 +28847,7 @@ file: {
        path: 2
        path: 6
        path: 3
@@ -1361,7 +1408,7 @@ index cd92f9def..4180a914c 100644
        span: 48
        span: 49
      }
-@@ -27895,7 +28809,7 @@ file: {
+@@ -27895,7 +28856,7 @@ file: {
        path: 0
        path: 2
        path: 7
@@ -1370,7 +1417,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 27
        leading_comments: " Config specifies the requested sandbox configuration.\n"
-@@ -27906,7 +28820,7 @@ file: {
+@@ -27906,7 +28867,7 @@ file: {
        path: 2
        path: 7
        path: 6
@@ -1379,7 +1426,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 15
      }
-@@ -27916,7 +28830,7 @@ file: {
+@@ -27916,7 +28877,7 @@ file: {
        path: 2
        path: 7
        path: 1
@@ -1388,7 +1435,7 @@ index cd92f9def..4180a914c 100644
        span: 16
        span: 22
      }
-@@ -27926,7 +28840,7 @@ file: {
+@@ -27926,7 +28887,7 @@ file: {
        path: 2
        path: 7
        path: 3
@@ -1397,7 +1444,7 @@ index cd92f9def..4180a914c 100644
        span: 25
        span: 26
      }
-@@ -27935,7 +28849,7 @@ file: {
+@@ -27935,7 +28896,7 @@ file: {
        path: 0
        path: 2
        path: 8
@@ -1406,7 +1453,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 24
        leading_comments: " Sandboxer is the name of the sandbox controller who manages the sandbox.\n"
-@@ -27946,7 +28860,7 @@ file: {
+@@ -27946,7 +28907,7 @@ file: {
        path: 2
        path: 8
        path: 5
@@ -1415,7 +1462,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 8
      }
-@@ -27956,7 +28870,7 @@ file: {
+@@ -27956,7 +28917,7 @@ file: {
        path: 2
        path: 8
        path: 1
@@ -1424,7 +1471,7 @@ index cd92f9def..4180a914c 100644
        span: 9
        span: 18
      }
-@@ -27966,16 +28880,16 @@ file: {
+@@ -27966,16 +28927,16 @@ file: {
        path: 2
        path: 8
        path: 3
@@ -1444,7 +1491,7 @@ index cd92f9def..4180a914c 100644
        span: 1
        leading_comments: " SandboxConfig describes the requested sandbox. Its fields apply to every\n kind of runtime. A runtime uses its default for an unset field. Options\n that apply to only one kind of runtime are carried in Sandbox.extensions.\n"
      }
-@@ -27983,7 +28897,7 @@ file: {
+@@ -27983,7 +28944,7 @@ file: {
        path: 4
        path: 1
        path: 1
@@ -1453,7 +1500,7 @@ index cd92f9def..4180a914c 100644
        span: 8
        span: 21
      }
-@@ -27992,7 +28906,7 @@ file: {
+@@ -27992,7 +28953,7 @@ file: {
        path: 1
        path: 2
        path: 0
@@ -1462,7 +1509,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 22
        leading_comments: " Hostname configures the sandbox's hostname.\n"
-@@ -28003,7 +28917,7 @@ file: {
+@@ -28003,7 +28964,7 @@ file: {
        path: 2
        path: 0
        path: 5
@@ -1471,7 +1518,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 8
      }
-@@ -28013,7 +28927,7 @@ file: {
+@@ -28013,7 +28974,7 @@ file: {
        path: 2
        path: 0
        path: 1
@@ -1480,7 +1527,7 @@ index cd92f9def..4180a914c 100644
        span: 9
        span: 17
      }
-@@ -28023,7 +28937,7 @@ file: {
+@@ -28023,7 +28984,7 @@ file: {
        path: 2
        path: 0
        path: 3
@@ -1489,7 +1536,7 @@ index cd92f9def..4180a914c 100644
        span: 20
        span: 21
      }
-@@ -28032,9 +28946,9 @@ file: {
+@@ -28032,9 +28993,9 @@ file: {
        path: 1
        path: 3
        path: 0
@@ -1501,7 +1548,7 @@ index cd92f9def..4180a914c 100644
        span: 3
      }
      location: {
-@@ -28043,7 +28957,7 @@ file: {
+@@ -28043,7 +29004,7 @@ file: {
        path: 3
        path: 0
        path: 1
@@ -1510,7 +1557,7 @@ index cd92f9def..4180a914c 100644
        span: 10
        span: 13
      }
-@@ -28054,7 +28968,7 @@ file: {
+@@ -28054,7 +29015,7 @@ file: {
        path: 0
        path: 2
        path: 0
@@ -1519,7 +1566,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 32
        leading_comments: " Servers is the list of DNS servers.\n"
-@@ -28067,7 +28981,7 @@ file: {
+@@ -28067,7 +29028,7 @@ file: {
        path: 2
        path: 0
        path: 4
@@ -1528,7 +1575,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 12
      }
-@@ -28079,7 +28993,7 @@ file: {
+@@ -28079,7 +29040,7 @@ file: {
        path: 2
        path: 0
        path: 5
@@ -1537,7 +1584,7 @@ index cd92f9def..4180a914c 100644
        span: 13
        span: 19
      }
-@@ -28091,7 +29005,7 @@ file: {
+@@ -28091,7 +29052,7 @@ file: {
        path: 2
        path: 0
        path: 1
@@ -1546,7 +1593,7 @@ index cd92f9def..4180a914c 100644
        span: 20
        span: 27
      }
-@@ -28103,7 +29017,7 @@ file: {
+@@ -28103,7 +29064,7 @@ file: {
        path: 2
        path: 0
        path: 3
@@ -1555,7 +1602,7 @@ index cd92f9def..4180a914c 100644
        span: 30
        span: 31
      }
-@@ -28114,7 +29028,7 @@ file: {
+@@ -28114,7 +29075,7 @@ file: {
        path: 0
        path: 2
        path: 1
@@ -1564,7 +1611,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 33
        leading_comments: " Searches is the list of DNS search domains.\n"
-@@ -28127,7 +29041,7 @@ file: {
+@@ -28127,7 +29088,7 @@ file: {
        path: 2
        path: 1
        path: 4
@@ -1573,7 +1620,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 12
      }
-@@ -28139,7 +29053,7 @@ file: {
+@@ -28139,7 +29100,7 @@ file: {
        path: 2
        path: 1
        path: 5
@@ -1582,7 +1629,7 @@ index cd92f9def..4180a914c 100644
        span: 13
        span: 19
      }
-@@ -28151,7 +29065,7 @@ file: {
+@@ -28151,7 +29112,7 @@ file: {
        path: 2
        path: 1
        path: 1
@@ -1591,7 +1638,7 @@ index cd92f9def..4180a914c 100644
        span: 20
        span: 28
      }
-@@ -28163,7 +29077,7 @@ file: {
+@@ -28163,7 +29124,7 @@ file: {
        path: 2
        path: 1
        path: 3
@@ -1600,7 +1647,7 @@ index cd92f9def..4180a914c 100644
        span: 31
        span: 32
      }
-@@ -28174,7 +29088,7 @@ file: {
+@@ -28174,7 +29135,7 @@ file: {
        path: 0
        path: 2
        path: 2
@@ -1609,7 +1656,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 32
        leading_comments: " Options is the list of DNS options.\n"
-@@ -28187,7 +29101,7 @@ file: {
+@@ -28187,7 +29148,7 @@ file: {
        path: 2
        path: 2
        path: 4
@@ -1618,7 +1665,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 12
      }
-@@ -28199,7 +29113,7 @@ file: {
+@@ -28199,7 +29160,7 @@ file: {
        path: 2
        path: 2
        path: 5
@@ -1627,7 +1674,7 @@ index cd92f9def..4180a914c 100644
        span: 13
        span: 19
      }
-@@ -28211,7 +29125,7 @@ file: {
+@@ -28211,7 +29172,7 @@ file: {
        path: 2
        path: 2
        path: 1
@@ -1636,7 +1683,7 @@ index cd92f9def..4180a914c 100644
        span: 20
        span: 27
      }
-@@ -28223,7 +29137,7 @@ file: {
+@@ -28223,7 +29184,7 @@ file: {
        path: 2
        path: 2
        path: 3
@@ -1645,7 +1692,7 @@ index cd92f9def..4180a914c 100644
        span: 30
        span: 31
      }
-@@ -28232,7 +29146,7 @@ file: {
+@@ -28232,7 +29193,7 @@ file: {
        path: 1
        path: 2
        path: 1
@@ -1654,7 +1701,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 14
        leading_comments: " DNS configures the resolver of the sandbox. An empty DNS message requests\n an empty resolver configuration.\n"
-@@ -28243,7 +29157,7 @@ file: {
+@@ -28243,7 +29204,7 @@ file: {
        path: 2
        path: 1
        path: 6
@@ -1663,7 +1710,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 5
      }
-@@ -28253,7 +29167,7 @@ file: {
+@@ -28253,7 +29214,7 @@ file: {
        path: 2
        path: 1
        path: 1
@@ -1672,7 +1719,7 @@ index cd92f9def..4180a914c 100644
        span: 6
        span: 9
      }
-@@ -28263,7 +29177,7 @@ file: {
+@@ -28263,7 +29224,7 @@ file: {
        path: 2
        path: 1
        path: 3
@@ -1681,7 +1728,7 @@ index cd92f9def..4180a914c 100644
        span: 12
        span: 13
      }
-@@ -28272,9 +29186,9 @@ file: {
+@@ -28272,9 +29233,9 @@ file: {
        path: 1
        path: 3
        path: 1
@@ -1693,7 +1740,7 @@ index cd92f9def..4180a914c 100644
        span: 3
      }
      location: {
-@@ -28283,7 +29197,7 @@ file: {
+@@ -28283,7 +29244,7 @@ file: {
        path: 3
        path: 1
        path: 1
@@ -1702,7 +1749,7 @@ index cd92f9def..4180a914c 100644
        span: 10
        span: 19
      }
-@@ -28294,7 +29208,7 @@ file: {
+@@ -28294,7 +29255,7 @@ file: {
        path: 1
        path: 2
        path: 0
@@ -1711,7 +1758,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 41
        leading_comments: " CPULimitMillis is the CPU limit (in thousandths of a CPU).\n"
-@@ -28307,7 +29221,7 @@ file: {
+@@ -28307,7 +29268,7 @@ file: {
        path: 2
        path: 0
        path: 4
@@ -1720,7 +1767,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 12
      }
-@@ -28319,7 +29233,7 @@ file: {
+@@ -28319,7 +29280,7 @@ file: {
        path: 2
        path: 0
        path: 5
@@ -1729,7 +1776,7 @@ index cd92f9def..4180a914c 100644
        span: 13
        span: 19
      }
-@@ -28331,7 +29245,7 @@ file: {
+@@ -28331,7 +29292,7 @@ file: {
        path: 2
        path: 0
        path: 1
@@ -1738,7 +1785,7 @@ index cd92f9def..4180a914c 100644
        span: 20
        span: 36
      }
-@@ -28343,7 +29257,7 @@ file: {
+@@ -28343,7 +29304,7 @@ file: {
        path: 2
        path: 0
        path: 3
@@ -1747,7 +1794,7 @@ index cd92f9def..4180a914c 100644
        span: 39
        span: 40
      }
-@@ -28354,7 +29268,7 @@ file: {
+@@ -28354,7 +29315,7 @@ file: {
        path: 1
        path: 2
        path: 1
@@ -1756,7 +1803,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 43
        leading_comments: " MemoryLimitBytes is the memory limit (in bytes).\n"
-@@ -28367,7 +29281,7 @@ file: {
+@@ -28367,7 +29328,7 @@ file: {
        path: 2
        path: 1
        path: 4
@@ -1765,7 +1812,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 12
      }
-@@ -28379,7 +29293,7 @@ file: {
+@@ -28379,7 +29340,7 @@ file: {
        path: 2
        path: 1
        path: 5
@@ -1774,7 +1821,7 @@ index cd92f9def..4180a914c 100644
        span: 13
        span: 19
      }
-@@ -28391,7 +29305,7 @@ file: {
+@@ -28391,7 +29352,7 @@ file: {
        path: 2
        path: 1
        path: 1
@@ -1783,7 +1830,7 @@ index cd92f9def..4180a914c 100644
        span: 20
        span: 38
      }
-@@ -28403,7 +29317,7 @@ file: {
+@@ -28403,7 +29364,7 @@ file: {
        path: 2
        path: 1
        path: 3
@@ -1792,7 +1839,7 @@ index cd92f9def..4180a914c 100644
        span: 41
        span: 42
      }
-@@ -28414,7 +29328,7 @@ file: {
+@@ -28414,7 +29375,7 @@ file: {
        path: 1
        path: 2
        path: 2
@@ -1801,7 +1848,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 35
        leading_comments: " CPUShares is the relative weight (ratio) vs. other cgroups with CPU\n shares.\n"
-@@ -28427,7 +29341,7 @@ file: {
+@@ -28427,7 +29388,7 @@ file: {
        path: 2
        path: 2
        path: 4
@@ -1810,7 +1857,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 12
      }
-@@ -28439,7 +29353,7 @@ file: {
+@@ -28439,7 +29400,7 @@ file: {
        path: 2
        path: 2
        path: 5
@@ -1819,7 +1866,7 @@ index cd92f9def..4180a914c 100644
        span: 13
        span: 19
      }
-@@ -28451,7 +29365,7 @@ file: {
+@@ -28451,7 +29412,7 @@ file: {
        path: 2
        path: 2
        path: 1
@@ -1828,7 +1875,7 @@ index cd92f9def..4180a914c 100644
        span: 20
        span: 30
      }
-@@ -28463,7 +29377,7 @@ file: {
+@@ -28463,7 +29424,7 @@ file: {
        path: 2
        path: 2
        path: 3
@@ -1837,7 +1884,7 @@ index cd92f9def..4180a914c 100644
        span: 33
        span: 34
      }
-@@ -28472,7 +29386,7 @@ file: {
+@@ -28472,7 +29433,7 @@ file: {
        path: 1
        path: 2
        path: 2
@@ -1846,7 +1893,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 26
        leading_comments: " Resources are the aggregate resource limits of the workload in the\n sandbox.\n"
-@@ -28483,7 +29397,7 @@ file: {
+@@ -28483,7 +29444,7 @@ file: {
        path: 2
        path: 2
        path: 6
@@ -1855,7 +1902,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 11
      }
-@@ -28493,7 +29407,7 @@ file: {
+@@ -28493,7 +29454,7 @@ file: {
        path: 2
        path: 2
        path: 1
@@ -1864,7 +1911,7 @@ index cd92f9def..4180a914c 100644
        span: 12
        span: 21
      }
-@@ -28503,7 +29417,7 @@ file: {
+@@ -28503,7 +29464,7 @@ file: {
        path: 2
        path: 2
        path: 3
@@ -1873,7 +1920,7 @@ index cd92f9def..4180a914c 100644
        span: 24
        span: 25
      }
-@@ -28512,7 +29426,7 @@ file: {
+@@ -28512,7 +29473,7 @@ file: {
        path: 1
        path: 2
        path: 3
@@ -1882,7 +1929,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 24
        leading_comments: " NetnsPath is the path to the network namespace of the sandbox.\n"
-@@ -28523,7 +29437,7 @@ file: {
+@@ -28523,7 +29484,7 @@ file: {
        path: 2
        path: 3
        path: 5
@@ -1891,7 +1938,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 8
      }
-@@ -28533,7 +29447,7 @@ file: {
+@@ -28533,7 +29494,7 @@ file: {
        path: 2
        path: 3
        path: 1
@@ -1900,7 +1947,7 @@ index cd92f9def..4180a914c 100644
        span: 9
        span: 19
      }
-@@ -28543,7 +29457,7 @@ file: {
+@@ -28543,7 +29504,7 @@ file: {
        path: 2
        path: 3
        path: 3
@@ -1909,7 +1956,7 @@ index cd92f9def..4180a914c 100644
        span: 22
        span: 23
      }
-@@ -28552,7 +29466,7 @@ file: {
+@@ -28552,7 +29513,7 @@ file: {
        path: 1
        path: 2
        path: 4
@@ -1918,7 +1965,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 31
        leading_comments: " Linux is the configuration applicable on Linux only.\n"
-@@ -28563,7 +29477,7 @@ file: {
+@@ -28563,7 +29524,7 @@ file: {
        path: 2
        path: 4
        path: 6
@@ -1927,7 +1974,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 20
      }
-@@ -28573,7 +29487,7 @@ file: {
+@@ -28573,7 +29534,7 @@ file: {
        path: 2
        path: 4
        path: 1
@@ -1936,7 +1983,7 @@ index cd92f9def..4180a914c 100644
        span: 21
        span: 26
      }
-@@ -28583,16 +29497,16 @@ file: {
+@@ -28583,16 +29544,16 @@ file: {
        path: 2
        path: 4
        path: 3
@@ -1956,7 +2003,7 @@ index cd92f9def..4180a914c 100644
        span: 1
        leading_comments: " LinuxSandboxConfig is the Linux-specific part of SandboxConfig.\n"
      }
-@@ -28600,7 +29514,7 @@ file: {
+@@ -28600,7 +29561,7 @@ file: {
        path: 4
        path: 2
        path: 1
@@ -1965,7 +2012,7 @@ index cd92f9def..4180a914c 100644
        span: 8
        span: 26
      }
-@@ -28609,7 +29523,7 @@ file: {
+@@ -28609,7 +29570,7 @@ file: {
        path: 2
        path: 2
        path: 0
@@ -1974,7 +2021,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 32
        leading_comments: " HostCgroupParent specifies the path to the host cgroup that is the\n parent of the cgroups of the sandbox.\n"
-@@ -28620,7 +29534,7 @@ file: {
+@@ -28620,7 +29581,7 @@ file: {
        path: 2
        path: 0
        path: 5
@@ -1983,7 +2030,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 8
      }
-@@ -28630,7 +29544,7 @@ file: {
+@@ -28630,7 +29591,7 @@ file: {
        path: 2
        path: 0
        path: 1
@@ -1992,7 +2039,7 @@ index cd92f9def..4180a914c 100644
        span: 9
        span: 27
      }
-@@ -28640,7 +29554,7 @@ file: {
+@@ -28640,7 +29601,7 @@ file: {
        path: 2
        path: 0
        path: 3
@@ -2001,7 +2048,7 @@ index cd92f9def..4180a914c 100644
        span: 30
        span: 31
      }
-@@ -28649,7 +29563,7 @@ file: {
+@@ -28649,7 +29610,7 @@ file: {
        path: 2
        path: 2
        path: 1
@@ -2010,7 +2057,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 35
        leading_comments: " SELinuxProcessLabel specifies the SELinux context that the sandbox\n process is run as.\n"
-@@ -28660,7 +29574,7 @@ file: {
+@@ -28660,7 +29621,7 @@ file: {
        path: 2
        path: 1
        path: 5
@@ -2019,7 +2066,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 8
      }
-@@ -28670,7 +29584,7 @@ file: {
+@@ -28670,7 +29631,7 @@ file: {
        path: 2
        path: 1
        path: 1
@@ -2028,7 +2075,7 @@ index cd92f9def..4180a914c 100644
        span: 9
        span: 30
      }
-@@ -28680,7 +29594,7 @@ file: {
+@@ -28680,7 +29641,7 @@ file: {
        path: 2
        path: 1
        path: 3
@@ -2037,7 +2084,7 @@ index cd92f9def..4180a914c 100644
        span: 33
        span: 34
      }
-@@ -28689,7 +29603,7 @@ file: {
+@@ -28689,7 +29650,7 @@ file: {
        path: 2
        path: 2
        path: 2
@@ -2046,7 +2093,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 33
        leading_comments: " SELinuxMountLabel specifies the SELinux context for the mounts in the\n sandbox.\n"
-@@ -28700,7 +29614,7 @@ file: {
+@@ -28700,7 +29661,7 @@ file: {
        path: 2
        path: 2
        path: 5
@@ -2055,7 +2102,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 8
      }
-@@ -28710,7 +29624,7 @@ file: {
+@@ -28710,7 +29671,7 @@ file: {
        path: 2
        path: 2
        path: 1
@@ -2064,7 +2111,7 @@ index cd92f9def..4180a914c 100644
        span: 9
        span: 28
      }
-@@ -28720,7 +29634,7 @@ file: {
+@@ -28720,7 +29681,7 @@ file: {
        path: 2
        path: 2
        path: 3
@@ -2073,7 +2120,7 @@ index cd92f9def..4180a914c 100644
        span: 31
        span: 32
      }
-@@ -28729,7 +29643,7 @@ file: {
+@@ -28729,7 +29690,7 @@ file: {
        path: 2
        path: 2
        path: 3
@@ -2082,7 +2129,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 41
        leading_comments: " Namespaces specifies the scope of each namespace type for the containers\n of the sandbox. The runtime uses its default for an unlisted type. A\n \"network\" entry does not carry a path. The path of the network namespace\n is SandboxConfig.netns_path.\n"
-@@ -28740,7 +29654,7 @@ file: {
+@@ -28740,7 +29701,7 @@ file: {
        path: 2
        path: 3
        path: 4
@@ -2091,7 +2138,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 10
      }
-@@ -28750,7 +29664,7 @@ file: {
+@@ -28750,7 +29711,7 @@ file: {
        path: 2
        path: 3
        path: 6
@@ -2100,7 +2147,7 @@ index cd92f9def..4180a914c 100644
        span: 11
        span: 25
      }
-@@ -28760,7 +29674,7 @@ file: {
+@@ -28760,7 +29721,7 @@ file: {
        path: 2
        path: 3
        path: 1
@@ -2109,7 +2156,7 @@ index cd92f9def..4180a914c 100644
        span: 26
        span: 36
      }
-@@ -28770,7 +29684,7 @@ file: {
+@@ -28770,7 +29731,7 @@ file: {
        path: 2
        path: 3
        path: 3
@@ -2118,7 +2165,7 @@ index cd92f9def..4180a914c 100644
        span: 39
        span: 40
      }
-@@ -28779,9 +29693,9 @@ file: {
+@@ -28779,9 +29740,9 @@ file: {
        path: 2
        path: 3
        path: 0
@@ -2130,7 +2177,7 @@ index cd92f9def..4180a914c 100644
        span: 3
        leading_comments: " IDMapping specifies UID/GID mappings.\n"
      }
-@@ -28791,7 +29705,7 @@ file: {
+@@ -28791,7 +29752,7 @@ file: {
        path: 3
        path: 0
        path: 1
@@ -2139,7 +2186,7 @@ index cd92f9def..4180a914c 100644
        span: 10
        span: 19
      }
-@@ -28802,7 +29716,7 @@ file: {
+@@ -28802,7 +29763,7 @@ file: {
        path: 0
        path: 2
        path: 0
@@ -2148,7 +2195,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 28
        leading_comments: " ContainerID is the starting UID/GID in the user namespace.\n"
-@@ -28815,7 +29729,7 @@ file: {
+@@ -28815,7 +29776,7 @@ file: {
        path: 2
        path: 0
        path: 5
@@ -2157,7 +2204,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 10
      }
-@@ -28827,7 +29741,7 @@ file: {
+@@ -28827,7 +29788,7 @@ file: {
        path: 2
        path: 0
        path: 1
@@ -2166,7 +2213,7 @@ index cd92f9def..4180a914c 100644
        span: 11
        span: 23
      }
-@@ -28839,7 +29753,7 @@ file: {
+@@ -28839,7 +29800,7 @@ file: {
        path: 2
        path: 0
        path: 3
@@ -2175,7 +2222,7 @@ index cd92f9def..4180a914c 100644
        span: 26
        span: 27
      }
-@@ -28850,7 +29764,7 @@ file: {
+@@ -28850,7 +29811,7 @@ file: {
        path: 0
        path: 2
        path: 1
@@ -2184,7 +2231,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 23
        leading_comments: " HostID is the starting UID/GID on the host to be mapped to\n container_id.\n"
-@@ -28863,7 +29777,7 @@ file: {
+@@ -28863,7 +29824,7 @@ file: {
        path: 2
        path: 1
        path: 5
@@ -2193,7 +2240,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 10
      }
-@@ -28875,7 +29789,7 @@ file: {
+@@ -28875,7 +29836,7 @@ file: {
        path: 2
        path: 1
        path: 1
@@ -2202,7 +2249,7 @@ index cd92f9def..4180a914c 100644
        span: 11
        span: 18
      }
-@@ -28887,7 +29801,7 @@ file: {
+@@ -28887,7 +29848,7 @@ file: {
        path: 2
        path: 1
        path: 3
@@ -2211,7 +2258,7 @@ index cd92f9def..4180a914c 100644
        span: 21
        span: 22
      }
-@@ -28898,7 +29812,7 @@ file: {
+@@ -28898,7 +29859,7 @@ file: {
        path: 0
        path: 2
        path: 2
@@ -2220,7 +2267,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 20
        leading_comments: " Size is the number of IDs to be mapped.\n"
-@@ -28911,7 +29825,7 @@ file: {
+@@ -28911,7 +29872,7 @@ file: {
        path: 2
        path: 2
        path: 5
@@ -2229,7 +2276,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 10
      }
-@@ -28923,7 +29837,7 @@ file: {
+@@ -28923,7 +29884,7 @@ file: {
        path: 2
        path: 2
        path: 1
@@ -2238,7 +2285,7 @@ index cd92f9def..4180a914c 100644
        span: 11
        span: 15
      }
-@@ -28935,7 +29849,7 @@ file: {
+@@ -28935,7 +29896,7 @@ file: {
        path: 2
        path: 2
        path: 3
@@ -2247,7 +2294,7 @@ index cd92f9def..4180a914c 100644
        span: 18
        span: 19
      }
-@@ -28944,7 +29858,7 @@ file: {
+@@ -28944,7 +29905,7 @@ file: {
        path: 2
        path: 2
        path: 4
@@ -2256,7 +2303,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 38
        leading_comments: " UIDMappings specifies user mappings for supporting user namespaces.\n"
-@@ -28955,7 +29869,7 @@ file: {
+@@ -28955,7 +29916,7 @@ file: {
        path: 2
        path: 4
        path: 4
@@ -2265,7 +2312,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 10
      }
-@@ -28965,7 +29879,7 @@ file: {
+@@ -28965,7 +29926,7 @@ file: {
        path: 2
        path: 4
        path: 6
@@ -2274,7 +2321,7 @@ index cd92f9def..4180a914c 100644
        span: 11
        span: 20
      }
-@@ -28975,7 +29889,7 @@ file: {
+@@ -28975,7 +29936,7 @@ file: {
        path: 2
        path: 4
        path: 1
@@ -2283,7 +2330,7 @@ index cd92f9def..4180a914c 100644
        span: 21
        span: 33
      }
-@@ -28985,7 +29899,7 @@ file: {
+@@ -28985,7 +29946,7 @@ file: {
        path: 2
        path: 4
        path: 3
@@ -2292,7 +2339,7 @@ index cd92f9def..4180a914c 100644
        span: 36
        span: 37
      }
-@@ -28994,7 +29908,7 @@ file: {
+@@ -28994,7 +29955,7 @@ file: {
        path: 2
        path: 2
        path: 5
@@ -2301,7 +2348,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 38
        leading_comments: " GIDMappings specifies group mappings for supporting user namespaces.\n"
-@@ -29005,7 +29919,7 @@ file: {
+@@ -29005,7 +29966,7 @@ file: {
        path: 2
        path: 5
        path: 4
@@ -2310,7 +2357,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 10
      }
-@@ -29015,7 +29929,7 @@ file: {
+@@ -29015,7 +29976,7 @@ file: {
        path: 2
        path: 5
        path: 6
@@ -2319,7 +2366,7 @@ index cd92f9def..4180a914c 100644
        span: 11
        span: 20
      }
-@@ -29025,7 +29939,7 @@ file: {
+@@ -29025,7 +29986,7 @@ file: {
        path: 2
        path: 5
        path: 1
@@ -2328,7 +2375,7 @@ index cd92f9def..4180a914c 100644
        span: 21
        span: 33
      }
-@@ -29035,7 +29949,7 @@ file: {
+@@ -29035,7 +29996,7 @@ file: {
        path: 2
        path: 5
        path: 3
@@ -2337,7 +2384,7 @@ index cd92f9def..4180a914c 100644
        span: 36
        span: 37
      }
-@@ -29044,7 +29958,7 @@ file: {
+@@ -29044,7 +30005,7 @@ file: {
        path: 2
        path: 2
        path: 6
@@ -2346,7 +2393,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 41
        leading_comments: " DevShmSizeBytes is the size of /dev/shm (in bytes). /dev/shm follows the\n scope of the \"ipc\" namespace.\n"
-@@ -29055,7 +29969,7 @@ file: {
+@@ -29055,7 +30016,7 @@ file: {
        path: 2
        path: 6
        path: 4
@@ -2355,7 +2402,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 10
      }
-@@ -29065,7 +29979,7 @@ file: {
+@@ -29065,7 +30026,7 @@ file: {
        path: 2
        path: 6
        path: 5
@@ -2364,7 +2411,7 @@ index cd92f9def..4180a914c 100644
        span: 11
        span: 17
      }
-@@ -29075,7 +29989,7 @@ file: {
+@@ -29075,7 +30036,7 @@ file: {
        path: 2
        path: 6
        path: 1
@@ -2373,7 +2420,7 @@ index cd92f9def..4180a914c 100644
        span: 18
        span: 36
      }
-@@ -29085,16 +29999,16 @@ file: {
+@@ -29085,16 +30046,16 @@ file: {
        path: 2
        path: 6
        path: 3
@@ -2393,7 +2440,7 @@ index cd92f9def..4180a914c 100644
        span: 1
        leading_comments: " LinuxNamespace is the configuration for a Linux namespace of a sandbox. A\n type appears at most once in a list.\n"
      }
-@@ -29102,7 +30016,7 @@ file: {
+@@ -29102,7 +30063,7 @@ file: {
        path: 4
        path: 3
        path: 1
@@ -2402,7 +2449,7 @@ index cd92f9def..4180a914c 100644
        span: 8
        span: 22
      }
-@@ -29111,7 +30025,7 @@ file: {
+@@ -29111,7 +30072,7 @@ file: {
        path: 3
        path: 2
        path: 0
@@ -2411,7 +2458,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 18
        leading_comments: " Type is the type of namespace, such as \"pid\" or \"ipc\".\n"
-@@ -29122,7 +30036,7 @@ file: {
+@@ -29122,7 +30083,7 @@ file: {
        path: 2
        path: 0
        path: 5
@@ -2420,7 +2467,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 8
      }
-@@ -29132,7 +30046,7 @@ file: {
+@@ -29132,7 +30093,7 @@ file: {
        path: 2
        path: 0
        path: 1
@@ -2429,7 +2476,7 @@ index cd92f9def..4180a914c 100644
        span: 9
        span: 13
      }
-@@ -29142,7 +30056,7 @@ file: {
+@@ -29142,7 +30103,7 @@ file: {
        path: 2
        path: 0
        path: 3
@@ -2438,7 +2485,7 @@ index cd92f9def..4180a914c 100644
        span: 16
        span: 17
      }
-@@ -29151,9 +30065,9 @@ file: {
+@@ -29151,9 +30112,9 @@ file: {
        path: 3
        path: 4
        path: 0
@@ -2450,7 +2497,7 @@ index cd92f9def..4180a914c 100644
        span: 3
        leading_comments: " Scope specifies which containers of a sandbox share a namespace. A\n runtime rejects an entry with SCOPE_UNSPECIFIED.\n"
      }
-@@ -29163,7 +30077,7 @@ file: {
+@@ -29163,7 +30124,7 @@ file: {
        path: 4
        path: 0
        path: 1
@@ -2459,7 +2506,7 @@ index cd92f9def..4180a914c 100644
        span: 7
        span: 12
      }
-@@ -29174,7 +30088,7 @@ file: {
+@@ -29174,7 +30135,7 @@ file: {
        path: 0
        path: 2
        path: 0
@@ -2468,7 +2515,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 26
      }
-@@ -29186,7 +30100,7 @@ file: {
+@@ -29186,7 +30147,7 @@ file: {
        path: 2
        path: 0
        path: 1
@@ -2477,7 +2524,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 21
      }
-@@ -29198,7 +30112,7 @@ file: {
+@@ -29198,7 +30159,7 @@ file: {
        path: 2
        path: 0
        path: 2
@@ -2486,7 +2533,7 @@ index cd92f9def..4180a914c 100644
        span: 24
        span: 25
      }
-@@ -29209,7 +30123,7 @@ file: {
+@@ -29209,7 +30170,7 @@ file: {
        path: 0
        path: 2
        path: 1
@@ -2495,7 +2542,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 22
        leading_comments: " SCOPE_SANDBOX shares the namespace among the containers of the sandbox.\n"
-@@ -29222,7 +30136,7 @@ file: {
+@@ -29222,7 +30183,7 @@ file: {
        path: 2
        path: 1
        path: 1
@@ -2504,7 +2551,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 17
      }
-@@ -29234,7 +30148,7 @@ file: {
+@@ -29234,7 +30195,7 @@ file: {
        path: 2
        path: 1
        path: 2
@@ -2513,7 +2560,7 @@ index cd92f9def..4180a914c 100644
        span: 20
        span: 21
      }
-@@ -29245,7 +30159,7 @@ file: {
+@@ -29245,7 +30206,7 @@ file: {
        path: 0
        path: 2
        path: 2
@@ -2522,7 +2569,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 24
        leading_comments: " SCOPE_CONTAINER gives each container a namespace of its own.\n"
-@@ -29258,7 +30172,7 @@ file: {
+@@ -29258,7 +30219,7 @@ file: {
        path: 2
        path: 2
        path: 1
@@ -2531,7 +2578,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 19
      }
-@@ -29270,7 +30184,7 @@ file: {
+@@ -29270,7 +30231,7 @@ file: {
        path: 2
        path: 2
        path: 2
@@ -2540,7 +2587,7 @@ index cd92f9def..4180a914c 100644
        span: 22
        span: 23
      }
-@@ -29281,7 +30195,7 @@ file: {
+@@ -29281,7 +30242,7 @@ file: {
        path: 0
        path: 2
        path: 3
@@ -2549,7 +2596,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 19
        leading_comments: " SCOPE_NODE uses the namespace of the node.\n"
-@@ -29294,7 +30208,7 @@ file: {
+@@ -29294,7 +30255,7 @@ file: {
        path: 2
        path: 3
        path: 1
@@ -2558,7 +2605,7 @@ index cd92f9def..4180a914c 100644
        span: 4
        span: 14
      }
-@@ -29306,7 +30220,7 @@ file: {
+@@ -29306,7 +30267,7 @@ file: {
        path: 2
        path: 3
        path: 2
@@ -2567,7 +2614,7 @@ index cd92f9def..4180a914c 100644
        span: 17
        span: 18
      }
-@@ -29315,7 +30229,7 @@ file: {
+@@ -29315,7 +30276,7 @@ file: {
        path: 3
        path: 2
        path: 1
@@ -2576,7 +2623,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 18
      }
-@@ -29325,7 +30239,7 @@ file: {
+@@ -29325,7 +30286,7 @@ file: {
        path: 2
        path: 1
        path: 6
@@ -2585,7 +2632,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 7
      }
-@@ -29335,7 +30249,7 @@ file: {
+@@ -29335,7 +30296,7 @@ file: {
        path: 2
        path: 1
        path: 1
@@ -2594,7 +2641,7 @@ index cd92f9def..4180a914c 100644
        span: 8
        span: 13
      }
-@@ -29345,7 +30259,7 @@ file: {
+@@ -29345,7 +30306,7 @@ file: {
        path: 2
        path: 1
        path: 3
@@ -2603,7 +2650,7 @@ index cd92f9def..4180a914c 100644
        span: 16
        span: 17
      }
-@@ -29354,7 +30268,7 @@ file: {
+@@ -29354,7 +30315,7 @@ file: {
        path: 3
        path: 2
        path: 2
@@ -2612,7 +2659,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 18
        leading_comments: " Path is a path to a namespace of the same type. It is used with\n SCOPE_SANDBOX. In SandboxConfig, the sandbox joins the existing namespace\n at Path. The runtime creates a namespace when Path is empty. A \"user\"\n entry with an empty Path, in a sandbox with SandboxConfig.netns_path set,\n is the user namespace that owns that network namespace. In\n SandboxAttachments, the runtime sets Path for each SCOPE_SANDBOX entry.\n Each container joins that namespace.\n"
-@@ -29365,7 +30279,7 @@ file: {
+@@ -29365,7 +30326,7 @@ file: {
        path: 2
        path: 2
        path: 5
@@ -2621,7 +2668,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 8
      }
-@@ -29375,7 +30289,7 @@ file: {
+@@ -29375,7 +30336,7 @@ file: {
        path: 2
        path: 2
        path: 1
@@ -2630,7 +2677,7 @@ index cd92f9def..4180a914c 100644
        span: 9
        span: 13
      }
-@@ -29385,24 +30299,24 @@ file: {
+@@ -29385,24 +30346,24 @@ file: {
        path: 2
        path: 2
        path: 3
@@ -2660,7 +2707,7 @@ index cd92f9def..4180a914c 100644
        span: 8
        span: 26
      }
-@@ -29411,7 +30325,7 @@ file: {
+@@ -29411,7 +30372,7 @@ file: {
        path: 4
        path: 2
        path: 0
@@ -2669,7 +2716,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 28
        leading_comments: " Mounts are the runtime-supplied files and directories for each\n container. Each mount has type \"bind\", an absolute source on the host,\n and a unique absolute target in the container. The runtime leaves the\n mount options empty. The caller sets them. A container's own mount at the\n same target takes precedence.\n"
-@@ -29422,7 +30336,7 @@ file: {
+@@ -29422,7 +30383,7 @@ file: {
        path: 2
        path: 0
        path: 4
@@ -2678,7 +2725,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 10
      }
-@@ -29432,7 +30346,7 @@ file: {
+@@ -29432,7 +30393,7 @@ file: {
        path: 2
        path: 0
        path: 6
@@ -2687,7 +2734,7 @@ index cd92f9def..4180a914c 100644
        span: 11
        span: 16
      }
-@@ -29442,7 +30356,7 @@ file: {
+@@ -29442,7 +30403,7 @@ file: {
        path: 2
        path: 0
        path: 1
@@ -2696,7 +2743,7 @@ index cd92f9def..4180a914c 100644
        span: 17
        span: 23
      }
-@@ -29452,7 +30366,7 @@ file: {
+@@ -29452,7 +30413,7 @@ file: {
        path: 2
        path: 0
        path: 3
@@ -2705,7 +2752,7 @@ index cd92f9def..4180a914c 100644
        span: 26
        span: 27
      }
-@@ -29461,7 +30375,7 @@ file: {
+@@ -29461,7 +30422,7 @@ file: {
        path: 4
        path: 2
        path: 1
@@ -2714,7 +2761,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 47
        leading_comments: " LinuxNamespaces specify which namespace of each type a container uses.\n It is empty for a runtime that does not use the namespaces of the host\n kernel.\n"
-@@ -29472,7 +30386,7 @@ file: {
+@@ -29472,7 +30433,7 @@ file: {
        path: 2
        path: 1
        path: 4
@@ -2723,7 +2770,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 10
      }
-@@ -29482,7 +30396,7 @@ file: {
+@@ -29482,7 +30443,7 @@ file: {
        path: 2
        path: 1
        path: 6
@@ -2732,7 +2779,7 @@ index cd92f9def..4180a914c 100644
        span: 11
        span: 25
      }
-@@ -29492,7 +30406,7 @@ file: {
+@@ -29492,7 +30453,7 @@ file: {
        path: 2
        path: 1
        path: 1
@@ -2741,7 +2788,7 @@ index cd92f9def..4180a914c 100644
        span: 26
        span: 42
      }
-@@ -29502,16 +30416,56 @@ file: {
+@@ -29502,16 +30463,56 @@ file: {
        path: 2
        path: 1
        path: 3
@@ -2801,7 +2848,7 @@ index cd92f9def..4180a914c 100644
        span: 1
        leading_comments: " RuncSandboxConfig holds the options that apply only to a runtime that uses\n the namespaces of the host kernel. It is carried in Sandbox.extensions\n under the key \"containerd.types.RuncSandboxConfig\".\n"
      }
-@@ -29519,7 +30473,7 @@ file: {
+@@ -29519,7 +30520,7 @@ file: {
        path: 4
        path: 5
        path: 1
@@ -2810,7 +2857,7 @@ index cd92f9def..4180a914c 100644
        span: 8
        span: 25
      }
-@@ -29528,7 +30482,7 @@ file: {
+@@ -29528,7 +30529,7 @@ file: {
        path: 5
        path: 2
        path: 0
@@ -2819,7 +2866,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 34
        leading_comments: " Sysctls are a set of key value pairs that are set for the sandbox on\n start, as resolved by the caller.\n"
-@@ -29539,7 +30493,7 @@ file: {
+@@ -29539,7 +30540,7 @@ file: {
        path: 2
        path: 0
        path: 6
@@ -2828,7 +2875,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 21
      }
-@@ -29549,7 +30503,7 @@ file: {
+@@ -29549,7 +30550,7 @@ file: {
        path: 2
        path: 0
        path: 1
@@ -2837,7 +2884,7 @@ index cd92f9def..4180a914c 100644
        span: 22
        span: 29
      }
-@@ -29559,7 +30513,7 @@ file: {
+@@ -29559,7 +30560,7 @@ file: {
        path: 2
        path: 0
        path: 3
@@ -2846,7 +2893,7 @@ index cd92f9def..4180a914c 100644
        span: 32
        span: 33
      }
-@@ -29568,7 +30522,7 @@ file: {
+@@ -29568,7 +30569,7 @@ file: {
        path: 5
        path: 2
        path: 1
@@ -2855,7 +2902,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 35
        leading_comments: " OOMScoreAdj specifies an oom_score_adj for the sandbox process.\n"
-@@ -29579,7 +30533,7 @@ file: {
+@@ -29579,7 +30580,7 @@ file: {
        path: 2
        path: 1
        path: 4
@@ -2864,7 +2911,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 10
      }
-@@ -29589,7 +30543,7 @@ file: {
+@@ -29589,7 +30590,7 @@ file: {
        path: 2
        path: 1
        path: 5
@@ -2873,7 +2920,7 @@ index cd92f9def..4180a914c 100644
        span: 11
        span: 16
      }
-@@ -29599,7 +30553,7 @@ file: {
+@@ -29599,7 +30600,7 @@ file: {
        path: 2
        path: 1
        path: 1
@@ -2882,7 +2929,7 @@ index cd92f9def..4180a914c 100644
        span: 17
        span: 30
      }
-@@ -29609,16 +30563,16 @@ file: {
+@@ -29609,16 +30610,16 @@ file: {
        path: 2
        path: 1
        path: 3
@@ -2902,7 +2949,7 @@ index cd92f9def..4180a914c 100644
        span: 1
        leading_comments: " CheckpointSandboxContainer selects a container to include in a checkpoint.\n"
      }
-@@ -29626,7 +30580,7 @@ file: {
+@@ -29626,7 +30627,7 @@ file: {
        path: 4
        path: 6
        path: 1
@@ -2911,7 +2958,7 @@ index cd92f9def..4180a914c 100644
        span: 8
        span: 34
      }
-@@ -29635,7 +30589,7 @@ file: {
+@@ -29635,7 +30636,7 @@ file: {
        path: 6
        path: 2
        path: 0
@@ -2920,7 +2967,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 16
        leading_comments: " ID is the ID of the container in the sandbox. It selects the container\n to checkpoint. IDs are not kept across checkpoint and restore.\n"
-@@ -29646,7 +30600,7 @@ file: {
+@@ -29646,7 +30647,7 @@ file: {
        path: 2
        path: 0
        path: 5
@@ -2929,7 +2976,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 8
      }
-@@ -29656,7 +30610,7 @@ file: {
+@@ -29656,7 +30657,7 @@ file: {
        path: 2
        path: 0
        path: 1
@@ -2938,7 +2985,7 @@ index cd92f9def..4180a914c 100644
        span: 9
        span: 11
      }
-@@ -29666,7 +30620,7 @@ file: {
+@@ -29666,7 +30667,7 @@ file: {
        path: 2
        path: 0
        path: 3
@@ -2947,7 +2994,7 @@ index cd92f9def..4180a914c 100644
        span: 14
        span: 15
      }
-@@ -29675,7 +30629,7 @@ file: {
+@@ -29675,7 +30676,7 @@ file: {
        path: 6
        path: 2
        path: 1
@@ -2956,7 +3003,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 18
        leading_comments: " Name is the stable name of the container. The checkpoint records it,\n and RestoreSandboxContainer.name must match it on restore.\n"
-@@ -29686,7 +30640,7 @@ file: {
+@@ -29686,7 +30687,7 @@ file: {
        path: 2
        path: 1
        path: 5
@@ -2965,7 +3012,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 8
      }
-@@ -29696,7 +30650,7 @@ file: {
+@@ -29696,7 +30697,7 @@ file: {
        path: 2
        path: 1
        path: 1
@@ -2974,7 +3021,7 @@ index cd92f9def..4180a914c 100644
        span: 9
        span: 13
      }
-@@ -29706,16 +30660,16 @@ file: {
+@@ -29706,16 +30707,16 @@ file: {
        path: 2
        path: 1
        path: 3
@@ -2994,7 +3041,7 @@ index cd92f9def..4180a914c 100644
        span: 1
        leading_comments: " RestoreSandboxContainer maps a container in a checkpoint to a container\n in the restored sandbox.\n"
      }
-@@ -29723,7 +30677,7 @@ file: {
+@@ -29723,7 +30724,7 @@ file: {
        path: 4
        path: 7
        path: 1
@@ -3003,7 +3050,7 @@ index cd92f9def..4180a914c 100644
        span: 8
        span: 31
      }
-@@ -29732,7 +30686,7 @@ file: {
+@@ -29732,7 +30733,7 @@ file: {
        path: 7
        path: 2
        path: 0
@@ -3012,7 +3059,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 16
        leading_comments: " ID is the ID of the container in the restored sandbox. It can be\n different from the ID at checkpoint time.\n"
-@@ -29743,7 +30697,7 @@ file: {
+@@ -29743,7 +30744,7 @@ file: {
        path: 2
        path: 0
        path: 5
@@ -3021,7 +3068,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 8
      }
-@@ -29753,7 +30707,7 @@ file: {
+@@ -29753,7 +30754,7 @@ file: {
        path: 2
        path: 0
        path: 1
@@ -3030,7 +3077,7 @@ index cd92f9def..4180a914c 100644
        span: 9
        span: 11
      }
-@@ -29763,7 +30717,7 @@ file: {
+@@ -29763,7 +30764,7 @@ file: {
        path: 2
        path: 0
        path: 3
@@ -3039,7 +3086,7 @@ index cd92f9def..4180a914c 100644
        span: 14
        span: 15
      }
-@@ -29772,7 +30726,7 @@ file: {
+@@ -29772,7 +30773,7 @@ file: {
        path: 7
        path: 2
        path: 1
@@ -3048,7 +3095,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 18
        leading_comments: " Name is the stable name of the container. It must match the name of a\n container in the checkpoint, which is how the container is matched.\n"
-@@ -29783,7 +30737,7 @@ file: {
+@@ -29783,7 +30784,7 @@ file: {
        path: 2
        path: 1
        path: 5
@@ -3057,7 +3104,7 @@ index cd92f9def..4180a914c 100644
        span: 2
        span: 8
      }
-@@ -29793,7 +30747,7 @@ file: {
+@@ -29793,7 +30794,7 @@ file: {
        path: 2
        path: 1
        path: 1
@@ -3066,7 +3113,7 @@ index cd92f9def..4180a914c 100644
        span: 9
        span: 13
      }
-@@ -29803,7 +30757,7 @@ file: {
+@@ -29803,7 +30804,7 @@ file: {
        path: 2
        path: 1
        path: 3
@@ -3077,10 +3124,10 @@ index cd92f9def..4180a914c 100644
      }
 diff --git a/api/runtime/sandbox/provider/v1/provider.pb.go b/api/runtime/sandbox/provider/v1/provider.pb.go
 new file mode 100644
-index 000000000..b516f210f
+index 000000000..db5e009d3
 --- /dev/null
 +++ b/api/runtime/sandbox/provider/v1/provider.pb.go
-@@ -0,0 +1,599 @@
+@@ -0,0 +1,610 @@
 +//
 +//Copyright The containerd Authors.
 +//
@@ -3368,9 +3415,10 @@ index 000000000..b516f210f
 +	sizeCache     protoimpl.SizeCache
 +	unknownFields protoimpl.UnknownFields
 +
-+	// The operator selects names in runtime configuration. The endpoint is
-+	// derived by containerd and cannot be supplied by a registering process.
++	// The endpoint is derived by containerd from the stable name.
 +	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
++	// Supports primary Pod networking. Node policy must separately select it.
++	PrimaryNetwork bool `protobuf:"varint,2,opt,name=primary_network,json=primaryNetwork,proto3" json:"primary_network,omitempty"`
 +}
 +
 +func (x *RegisterRequest) Reset() {
@@ -3410,6 +3458,13 @@ index 000000000..b516f210f
 +		return x.Name
 +	}
 +	return ""
++}
++
++func (x *RegisterRequest) GetPrimaryNetwork() bool {
++	if x != nil {
++		return x.PrimaryNetwork
++	}
++	return false
 +}
 +
 +type RegisterResponse struct {
@@ -3489,45 +3544,48 @@ index 000000000..b516f210f
 +	0x62, 0x6f, 0x78, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22, 0x31, 0x0a, 0x0e, 0x50,
 +	0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x43, 0x6f, 0x6e, 0x66, 0x69, 0x67, 0x12, 0x1f, 0x0a,
 +	0x0b, 0x73, 0x6f, 0x63, 0x6b, 0x65, 0x74, 0x5f, 0x70, 0x61, 0x74, 0x68, 0x18, 0x01, 0x20, 0x01,
-+	0x28, 0x09, 0x52, 0x0a, 0x73, 0x6f, 0x63, 0x6b, 0x65, 0x74, 0x50, 0x61, 0x74, 0x68, 0x22, 0x25,
++	0x28, 0x09, 0x52, 0x0a, 0x73, 0x6f, 0x63, 0x6b, 0x65, 0x74, 0x50, 0x61, 0x74, 0x68, 0x22, 0x4e,
 +	0x0a, 0x0f, 0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x65, 0x72, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73,
 +	0x74, 0x12, 0x12, 0x0a, 0x04, 0x6e, 0x61, 0x6d, 0x65, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x52,
-+	0x04, 0x6e, 0x61, 0x6d, 0x65, 0x22, 0x12, 0x0a, 0x10, 0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x65,
-+	0x72, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x32, 0xb5, 0x02, 0x0a, 0x0f, 0x53, 0x61,
-+	0x6e, 0x64, 0x62, 0x6f, 0x78, 0x50, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x12, 0x8f, 0x01,
-+	0x0a, 0x0e, 0x50, 0x72, 0x65, 0x70, 0x61, 0x72, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78,
-+	0x12, 0x3d, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75,
-+	0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72,
-+	0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76, 0x31, 0x2e, 0x50, 0x72, 0x65, 0x70, 0x61, 0x72,
-+	0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a,
-+	0x3e, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e,
-+	0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f,
-+	0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76, 0x31, 0x2e, 0x50, 0x72, 0x65, 0x70, 0x61, 0x72, 0x65,
-+	0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12,
-+	0x8f, 0x01, 0x0a, 0x0e, 0x52, 0x65, 0x6c, 0x65, 0x61, 0x73, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62,
-+	0x6f, 0x78, 0x12, 0x3d, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e,
-+	0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e,
-+	0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76, 0x31, 0x2e, 0x52, 0x65, 0x6c, 0x65,
-+	0x61, 0x73, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73,
-+	0x74, 0x1a, 0x3e, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72,
-+	0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70,
-+	0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76, 0x31, 0x2e, 0x52, 0x65, 0x6c, 0x65, 0x61,
-+	0x73, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73,
-+	0x65, 0x32, 0x97, 0x01, 0x0a, 0x14, 0x50, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x52, 0x65,
-+	0x67, 0x69, 0x73, 0x74, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x7f, 0x0a, 0x08, 0x52, 0x65,
-+	0x67, 0x69, 0x73, 0x74, 0x65, 0x72, 0x12, 0x37, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e,
-+	0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61, 0x6e, 0x64,
-+	0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76, 0x31, 0x2e,
-+	0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x65, 0x72, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a,
-+	0x38, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e,
++	0x04, 0x6e, 0x61, 0x6d, 0x65, 0x12, 0x27, 0x0a, 0x0f, 0x70, 0x72, 0x69, 0x6d, 0x61, 0x72, 0x79,
++	0x5f, 0x6e, 0x65, 0x74, 0x77, 0x6f, 0x72, 0x6b, 0x18, 0x02, 0x20, 0x01, 0x28, 0x08, 0x52, 0x0e,
++	0x70, 0x72, 0x69, 0x6d, 0x61, 0x72, 0x79, 0x4e, 0x65, 0x74, 0x77, 0x6f, 0x72, 0x6b, 0x22, 0x12,
++	0x0a, 0x10, 0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x65, 0x72, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e,
++	0x73, 0x65, 0x32, 0xb5, 0x02, 0x0a, 0x0f, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x50, 0x72,
++	0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x12, 0x8f, 0x01, 0x0a, 0x0e, 0x50, 0x72, 0x65, 0x70, 0x61,
++	0x72, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x12, 0x3d, 0x2e, 0x63, 0x6f, 0x6e, 0x74,
++	0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73,
++	0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2e,
++	0x76, 0x31, 0x2e, 0x50, 0x72, 0x65, 0x70, 0x61, 0x72, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f,
++	0x78, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x3e, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61,
++	0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61,
++	0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76,
++	0x31, 0x2e, 0x50, 0x72, 0x65, 0x70, 0x61, 0x72, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78,
++	0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x8f, 0x01, 0x0a, 0x0e, 0x52, 0x65, 0x6c,
++	0x65, 0x61, 0x73, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x12, 0x3d, 0x2e, 0x63, 0x6f,
++	0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65,
++	0x2e, 0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65,
++	0x72, 0x2e, 0x76, 0x31, 0x2e, 0x52, 0x65, 0x6c, 0x65, 0x61, 0x73, 0x65, 0x53, 0x61, 0x6e, 0x64,
++	0x62, 0x6f, 0x78, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x3e, 0x2e, 0x63, 0x6f, 0x6e,
++	0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e,
++	0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72,
++	0x2e, 0x76, 0x31, 0x2e, 0x52, 0x65, 0x6c, 0x65, 0x61, 0x73, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62,
++	0x6f, 0x78, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x32, 0x97, 0x01, 0x0a, 0x14, 0x50,
++	0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x72, 0x61, 0x74,
++	0x69, 0x6f, 0x6e, 0x12, 0x7f, 0x0a, 0x08, 0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x65, 0x72, 0x12,
++	0x37, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e,
 +	0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f,
 +	0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76, 0x31, 0x2e, 0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x65,
-+	0x72, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x30, 0x01, 0x42, 0x4b, 0x5a, 0x49, 0x67,
-+	0x69, 0x74, 0x68, 0x75, 0x62, 0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69,
-+	0x6e, 0x65, 0x72, 0x64, 0x2f, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2f,
-+	0x61, 0x70, 0x69, 0x2f, 0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2f, 0x73, 0x61, 0x6e, 0x64,
-+	0x62, 0x6f, 0x78, 0x2f, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2f, 0x76, 0x31, 0x3b,
-+	0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
++	0x72, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x38, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61,
++	0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61,
++	0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76,
++	0x31, 0x2e, 0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x65, 0x72, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e,
++	0x73, 0x65, 0x30, 0x01, 0x42, 0x4b, 0x5a, 0x49, 0x67, 0x69, 0x74, 0x68, 0x75, 0x62, 0x2e, 0x63,
++	0x6f, 0x6d, 0x2f, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2f, 0x63, 0x6f,
++	0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2f, 0x61, 0x70, 0x69, 0x2f, 0x72, 0x75, 0x6e,
++	0x74, 0x69, 0x6d, 0x65, 0x2f, 0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2f, 0x70, 0x72, 0x6f,
++	0x76, 0x69, 0x64, 0x65, 0x72, 0x2f, 0x76, 0x31, 0x3b, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65,
++	0x72, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
 +}
 +
 +var (
@@ -3682,10 +3740,10 @@ index 000000000..b516f210f
 +}
 diff --git a/api/runtime/sandbox/provider/v1/provider.proto b/api/runtime/sandbox/provider/v1/provider.proto
 new file mode 100644
-index 000000000..1667d2134
+index 000000000..f2398382d
 --- /dev/null
 +++ b/api/runtime/sandbox/provider/v1/provider.proto
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,68 @@
 +/*
 +   Copyright The containerd Authors.
 +
@@ -3747,9 +3805,10 @@ index 000000000..1667d2134
 +}
 +
 +message RegisterRequest {
-+  // The operator selects names in runtime configuration. The endpoint is
-+  // derived by containerd and cannot be supplied by a registering process.
++  // The endpoint is derived by containerd from the stable name.
 +  string name = 1;
++  // Supports primary Pod networking. Node policy must separately select it.
++  bool primary_network = 2;
 +}
 +
 +message RegisterResponse {}
@@ -5138,10 +5197,10 @@ index 2c0241e71..a6df2136a 100644
  			runtimeExpectedErr: "`default_runtime_name` is empty",
 diff --git a/internal/cri/server/provider_registry.go b/internal/cri/server/provider_registry.go
 new file mode 100644
-index 000000000..a24e72808
+index 000000000..9a662dad8
 --- /dev/null
 +++ b/internal/cri/server/provider_registry.go
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,178 @@
 +/*
 +   Copyright The containerd Authors.
 +
@@ -5168,6 +5227,8 @@ index 000000000..a24e72808
 +	"net/url"
 +	"os"
 +	"path/filepath"
++	"regexp"
++	goruntime "runtime"
 +	"sync"
 +	"time"
 +
@@ -5181,31 +5242,38 @@ index 000000000..a24e72808
 +	criconfig "github.com/containerd/containerd/v2/internal/cri/config"
 +)
 +
-+// Only operator-configured names have slots. Never accept endpoint paths
-+// from providers or workloads.
++var providerID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,62}$`)
++
++// Registration advertises availability. Only operator policy grants ownership.
 +type providerRegistry struct {
 +	provider.UnimplementedProviderRegistrationServer
-+	dir    string
-+	server *grpc.Server
-+	mu     sync.Mutex
-+	slots  map[string]*registration
++	dir       string
++	policyDir string
++	server    *grpc.Server
++	mu        sync.Mutex
++	slots     map[string]*registration
 +}
 +type registration struct {
-+	socket string
-+	info   os.FileInfo
++	primary bool
++	socket  string
++	info    os.FileInfo
 +}
 +
 +func newProviderRegistry(config criconfig.Config) *providerRegistry {
 +	slots := make(map[string]*registration)
++	dynamic := false
 +	for _, handler := range config.Runtimes {
++		if dynamicHandler(handler) {
++			dynamic = true
++		}
 +		if handler.SandboxProvider != "" {
 +			slots[handler.SandboxProvider] = nil
 +		}
 +	}
-+	if len(slots) == 0 {
++	if !dynamic && len(slots) == 0 {
 +		return nil
 +	}
-+	return &providerRegistry{dir: filepath.Dir(config.StateDir), slots: slots, server: grpc.NewServer()}
++	return &providerRegistry{policyDir: "/etc/containerd/sandbox-primary.d", dir: filepath.Dir(config.StateDir), slots: slots, server: grpc.NewServer()}
 +}
 +
 +func (r *providerRegistry) start() (<-chan error, error) {
@@ -5244,7 +5312,7 @@ index 000000000..a24e72808
 +	r.mu.Lock()
 +	_, ok := r.slots[name]
 +	r.mu.Unlock()
-+	if !ok {
++	if !providerID.MatchString(name) || (!ok && !req.PrimaryNetwork) {
 +		return status.Error(codes.PermissionDenied, "provider name not configured")
 +	}
 +	socket := filepath.Join(r.dir, "sandbox-providers", name+".sock")
@@ -5252,7 +5320,7 @@ index 000000000..a24e72808
 +	if err != nil || fi.Mode()&os.ModeSocket == 0 {
 +		return status.Error(codes.FailedPrecondition, "provider socket missing or invalid")
 +	}
-+	entry := &registration{socket: socket, info: fi}
++	entry := &registration{primary: req.PrimaryNetwork, socket: socket, info: fi}
 +	r.mu.Lock()
 +	if r.slots[name] != nil {
 +		r.mu.Unlock()
@@ -5262,7 +5330,11 @@ index 000000000..a24e72808
 +	r.mu.Unlock()
 +	defer func() {
 +		r.mu.Lock()
-+		r.slots[name] = nil
++		if !ok {
++			delete(r.slots, name)
++		} else {
++			r.slots[name] = nil
++		}
 +		r.mu.Unlock()
 +	}()
 +	if err := stream.Send(&provider.RegisterResponse{}); err != nil {
@@ -5273,10 +5345,14 @@ index 000000000..a24e72808
 +}
 +
 +func (r *providerRegistry) resolve(ctx context.Context, name string) (string, error) {
++	return r.lookup(ctx, name, false)
++}
++
++func (r *providerRegistry) lookup(ctx context.Context, name string, primary bool) (string, error) {
 +	r.mu.Lock()
 +	entry := r.slots[name]
 +	r.mu.Unlock()
-+	if entry == nil {
++	if entry == nil || (primary && !entry.primary) {
 +		return "", status.Errorf(codes.Unavailable, "sandbox provider %q not registered", name)
 +	}
 +	target := url.URL{Scheme: "unix", Path: entry.socket}
@@ -5299,12 +5375,16 @@ index 000000000..a24e72808
 +	}
 +	return entry.socket, nil
 +}
++
++func dynamicHandler(handler criconfig.Runtime) bool {
++	return goruntime.GOOS == "linux" && handler.Sandboxer == string(criconfig.ModeShim) && handler.SandboxProviderSocket == "" && handler.SandboxProvider == ""
++}
 diff --git a/internal/cri/server/provider_registry_test.go b/internal/cri/server/provider_registry_test.go
 new file mode 100644
-index 000000000..7c184f50f
+index 000000000..a754d3645
 --- /dev/null
 +++ b/internal/cri/server/provider_registry_test.go
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,137 @@
 +/*
 +   Copyright The containerd Authors.
 +
@@ -5325,9 +5405,11 @@ index 000000000..7c184f50f
 +
 +import (
 +	"context"
++	"encoding/json"
 +	"net"
 +	"os"
 +	"path/filepath"
++	goruntime "runtime"
 +	"testing"
 +	"time"
 +
@@ -5341,6 +5423,7 @@ index 000000000..7c184f50f
 +
 +	provider "github.com/containerd/containerd/api/runtime/sandbox/provider/v1"
 +	criconfig "github.com/containerd/containerd/v2/internal/cri/config"
++	sandboxstore "github.com/containerd/containerd/v2/internal/cri/store/sandbox"
 +)
 +
 +func TestProviderRegistry(t *testing.T) {
@@ -5363,7 +5446,7 @@ index 000000000..7c184f50f
 +	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 +	defer cancel()
 +	register := func(ctx context.Context, name string) codes.Code {
-+		stream, err := client.Register(ctx, &provider.RegisterRequest{Name: name})
++		stream, err := client.Register(ctx, &provider.RegisterRequest{Name: name, PrimaryNetwork: name == "dynamic" || name == "../dynamic"})
 +		require.NoError(t, err)
 +		_, err = stream.Recv()
 +		return status.Code(err)
@@ -5390,6 +5473,30 @@ index 000000000..7c184f50f
 +	socket, err := r.resolve(ctx, "router")
 +	require.NoError(t, err)
 +	require.Equal(t, path, socket)
++	_, err = r.lookup(ctx, "router", true)
++	require.Error(t, err)
++	require.Equal(t, codes.PermissionDenied, register(ctx, "../dynamic"))
++	require.NoError(t, os.Link(path, filepath.Join(dir, "sandbox-providers", "dynamic.sock")))
++	require.Equal(t, codes.OK, register(ctx, "dynamic"))
++	_, err = r.lookup(ctx, "dynamic", true)
++	require.NoError(t, err)
++	if goruntime.GOOS == "linux" && os.Geteuid() == 0 {
++		r.policyDir = dir
++		config.DefaultRuntimeName = "demo"
++		config.Runtimes["demo"] = criconfig.Runtime{Sandboxer: string(criconfig.ModeShim)}
++		svc := &criService{config: config, providers: r}
++		policy := filepath.Join(dir, "demo")
++		for _, tt := range []struct {
++			name  string
++			ready bool
++		}{{"missing", false}, {"router", false}, {"../dynamic", false}, {"dynamic", true}} {
++			require.NoError(t, os.WriteFile(policy, []byte(tt.name), 0600))
++			require.Equal(t, tt.ready, svc.networkCondition(ctx).Status)
++		}
++		require.NoError(t, os.Chmod(policy, 0666))
++		_, err = r.primary(ctx, "demo")
++		require.Error(t, err)
++	}
 +	disconnect()
 +	require.Eventually(t, func() bool {
 +		r.mu.Lock()
@@ -5400,11 +5507,32 @@ index 000000000..7c184f50f
 +	require.Equal(t, codes.Unavailable, status.Code(err))
 +	require.Equal(t, codes.OK, register(ctx, "router"))
 +}
++
++func TestPrimaryProviderMetadata(t *testing.T) {
++	s := sandboxstore.Sandbox{}
++	s.PrimaryProvider = "/run/provider.sock"
++	for _, ip := range []string{"", "bad", "127.0.0.1", "::", "192.0.2.2"} {
++		require.Error(t, recordPrimaryIPs(&s, ip, []string{"192.0.2.2"}))
++	}
++	require.NoError(t, recordPrimaryIPs(&s, "192.0.2.2", []string{"2001:db8::1"}))
++	data, err := json.Marshal(&s.Metadata)
++	require.NoError(t, err)
++	restored := sandboxstore.Sandbox{}
++	require.NoError(t, json.Unmarshal(data, &restored.Metadata))
++	require.Equal(t, s.Metadata, restored.Metadata)
++	require.NoError(t, (&criService{}).teardownPodNetwork(t.Context(), restored))
++}
 diff --git a/internal/cri/server/sandbox_run.go b/internal/cri/server/sandbox_run.go
-index 6cebdee00..19f9851d0 100644
+index 6cebdee00..5be2c3868 100644
 --- a/internal/cri/server/sandbox_run.go
 +++ b/internal/cri/server/sandbox_run.go
-@@ -28,6 +28,7 @@ import (
+@@ -23,11 +23,13 @@ import (
+ 	"fmt"
+ 	"maps"
+ 	"math"
++	"net/netip"
+ 	"path/filepath"
+ 	goruntime "runtime"
  	"strings"
  	"time"
  
@@ -5412,10 +5540,24 @@ index 6cebdee00..19f9851d0 100644
  	"github.com/containerd/errdefs"
  	"github.com/containerd/go-cni"
  	"github.com/containerd/log"
-@@ -130,6 +131,21 @@ func (c *criService) RunPodSandbox(ctx context.Context, r *runtime.RunPodSandbox
+@@ -130,6 +132,39 @@ func (c *criService) RunPodSandbox(ctx context.Context, r *runtime.RunPodSandbox
  		return nil, fmt.Errorf("unable to get OCI runtime for sandbox %q: %w", id, err)
  	}
  
++	var primary string
++	if !hostNetwork(config) && !isNetworkIsolated(config) && dynamicHandler(ociRuntime) {
++		handler := r.GetRuntimeHandler()
++		if config.GetAnnotations()[annotations.UntrustedWorkload] == "true" {
++			handler = criconfig.RuntimeUntrusted
++		}
++		if handler == "" {
++			handler = c.config.DefaultRuntimeName
++		}
++		primary, err = c.providers.primary(ctx, handler)
++		if err != nil {
++			return nil, err
++		}
++	}
 +	socket := ociRuntime.SandboxProviderSocket
 +	if socket != "" || ociRuntime.SandboxProvider != "" {
 +		if goruntime.GOOS != "linux" || !isNetworkIsolated(config) || hostNetwork(config) || ociRuntime.Sandboxer != string(criconfig.ModeShim) || (socket != "" && !filepath.IsAbs(socket)) {
@@ -5427,6 +5569,10 @@ index 6cebdee00..19f9851d0 100644
 +				return nil, err
 +			}
 +		}
++	} else {
++		socket = primary
++	}
++	if socket != "" {
 +		if err := sandboxInfo.AddExtension("containerd.runtime.sandbox.provider.v1.ProviderConfig", &provider.ProviderConfig{SocketPath: socket}); err != nil {
 +			return nil, err
 +		}
@@ -5434,7 +5580,25 @@ index 6cebdee00..19f9851d0 100644
  	sandboxInfo.Runtime.Name = ociRuntime.Type
  	sandboxInfo.Sandboxer = ociRuntime.Sandboxer
  
-@@ -392,6 +408,12 @@ func (c *criService) RunPodSandbox(ctx context.Context, r *runtime.RunPodSandbox
+@@ -178,11 +213,12 @@ func (c *criService) RunPodSandbox(ctx context.Context, r *runtime.RunPodSandbox
+ 	// Create initial internal sandbox object.
+ 	sandbox := sandboxstore.NewSandbox(
+ 		sandboxstore.Metadata{
+-			ID:             id,
+-			Name:           name,
+-			Config:         config,
+-			RuntimeHandler: r.GetRuntimeHandler(),
+-			ProcessLabel:   processLabel,
++			ID:              id,
++			Name:            name,
++			Config:          config,
++			RuntimeHandler:  r.GetRuntimeHandler(),
++			PrimaryProvider: primary,
++			ProcessLabel:    processLabel,
+ 		},
+ 		sandboxstore.Status{
+ 			State:     sandboxstore.StateUnknown,
+@@ -392,6 +428,21 @@ func (c *criService) RunPodSandbox(ctx context.Context, r *runtime.RunPodSandbox
  		}
  	}()
  
@@ -5443,10 +5607,62 @@ index 6cebdee00..19f9851d0 100644
 +	if socket != "" && ctrl.Attachments.GetNetwork() == nil {
 +		return nil, errors.New("sandbox shim did not return the required network attachment")
 +	}
-+	// Network-isolated Pods must not publish provider addresses as Pod IPs.
++	// Only primary ownership authorizes publishing Pod IPs.
++	if primary != "" {
++		network := ctrl.Attachments.GetNetwork()
++		if err := recordPrimaryIPs(&sandbox, network.GetPrimaryIp(), network.GetAdditionalIps()); err != nil {
++			return nil, err
++		}
++		if err := sandboxInfo.AddExtension(sandboxstore.MetadataKey, &sandbox.Metadata); err != nil {
++			return nil, err
++		}
++	}
  	if ctrl.Address != "" {
  		sandbox.Endpoint = sandboxstore.Endpoint{
  			Version: ctrl.Version,
+@@ -562,8 +613,8 @@ func (c *criService) setupPodNetwork(ctx context.Context, sandbox *sandboxstore.
+ 		tracing.Attribute("runtime.handler", sandbox.RuntimeHandler),
+ 	)
+ 
+-	if isNetworkIsolated(config) {
+-		log.G(ctx).WithField("podsandboxid", id).Debugf("skipping cni setup for network-isolated sandbox")
++	if sandbox.PrimaryProvider != "" || isNetworkIsolated(config) {
++		log.G(ctx).WithField("podsandboxid", id).Debugf("skipping CNI setup for isolated or delegated sandbox")
+ 
+ 		if err := c.bringUpLoopback(path); err != nil {
+ 			return fmt.Errorf("unable to set lo to up: %w", err)
+@@ -768,3 +819,16 @@ func logDebugCNIResult(ctx context.Context, sandboxID string, result *cni.Result
+ 	}
+ 	log.G(ctx).WithField("podsandboxid", sandboxID).Debugf("cni result: %s", string(cniResult))
+ }
++
++func recordPrimaryIPs(s *sandboxstore.Sandbox, primary string, additional []string) error {
++	seen := map[netip.Addr]bool{}
++	for _, ip := range append([]string{primary}, additional...) {
++		addr, err := netip.ParseAddr(ip)
++		if err != nil || addr.Zone() != "" || !addr.IsGlobalUnicast() || seen[addr.Unmap()] {
++			return fmt.Errorf("invalid or duplicate provider Pod IP %q", ip)
++		}
++		seen[addr.Unmap()] = true
++	}
++	s.IP, s.AdditionalIPs = primary, additional
++	return nil
++}
+diff --git a/internal/cri/server/sandbox_stop.go b/internal/cri/server/sandbox_stop.go
+index 91f5cae40..da68f2c2c 100644
+--- a/internal/cri/server/sandbox_stop.go
++++ b/internal/cri/server/sandbox_stop.go
+@@ -152,8 +152,8 @@ func (c *criService) waitSandboxStop(ctx context.Context, sandbox sandboxstore.S
+ 
+ // teardownPodNetwork removes the network from the pod
+ func (c *criService) teardownPodNetwork(ctx context.Context, sandbox sandboxstore.Sandbox) error {
+-	if isNetworkIsolated(sandbox.Config) {
+-		log.G(ctx).WithField("podsandboxid", sandbox.ID).Debugf("skipping cni teardown for network-isolated sandbox")
++	if sandbox.PrimaryProvider != "" || isNetworkIsolated(sandbox.Config) {
++		log.G(ctx).WithField("podsandboxid", sandbox.ID).Debugf("skipping CNI teardown for isolated or delegated sandbox")
+ 		return nil
+ 	}
+ 	netPlugin := c.getNetworkPlugin(sandbox.RuntimeHandler)
 diff --git a/internal/cri/server/service.go b/internal/cri/server/service.go
 index d55b3da91..a584e1109 100644
 --- a/internal/cri/server/service.go
@@ -5503,6 +5719,84 @@ index d55b3da91..a584e1109 100644
  	if eventMonitorErr != nil {
  		return fmt.Errorf("event monitor error: %w", eventMonitorErr)
  	}
+diff --git a/internal/cri/server/status.go b/internal/cri/server/status.go
+index 03942eb68..399904411 100644
+--- a/internal/cri/server/status.go
++++ b/internal/cri/server/status.go
+@@ -41,19 +41,7 @@ func (c *criService) Status(ctx context.Context, r *runtime.StatusRequest) (*run
+ 		Type:   runtime.RuntimeReady,
+ 		Status: true,
+ 	}
+-	networkCondition := &runtime.RuntimeCondition{
+-		Type:   runtime.NetworkReady,
+-		Status: true,
+-	}
+-	netPlugin := c.netPlugin[defaultNetworkPlugin]
+-	// Check the status of the cni initialization
+-	if netPlugin != nil {
+-		if err := netPlugin.Status(); err != nil {
+-			networkCondition.Status = false
+-			networkCondition.Reason = networkNotReadyReason
+-			networkCondition.Message = fmt.Sprintf("Network plugin returns error: %v", err)
+-		}
+-	}
++	networkCondition := c.networkCondition(ctx)
+ 
+ 	resp := &runtime.StatusResponse{
+ 		Status: &runtime.RuntimeStatus{Conditions: []*runtime.RuntimeCondition{
+@@ -82,7 +70,7 @@ func (c *criService) Status(ctx context.Context, r *runtime.StatusRequest) (*run
+ 		}
+ 		resp.Info["golang"] = string(versionByt)
+ 
+-		if netPlugin != nil {
++		if netPlugin := c.netPlugin[defaultNetworkPlugin]; netPlugin != nil {
+ 			cniConfig, err := json.Marshal(netPlugin.GetConfig())
+ 			if err != nil {
+ 				log.G(ctx).WithError(err).Errorf("Failed to marshal CNI config %v", err)
+@@ -154,3 +142,30 @@ const (
+ 	// https://github.com/kubernetes/cri-api/blob/v0.29.1/pkg/apis/runtime/v1/api.proto#L1514
+ 	ContainerdHasDeprecationWarnings = "ContainerdHasDeprecationWarnings"
+ )
++
++func (c *criService) networkCondition(ctx context.Context) *runtime.RuntimeCondition {
++	networkCondition := &runtime.RuntimeCondition{
++		Type:   runtime.NetworkReady,
++		Status: true,
++	}
++	netPlugin := c.netPlugin[defaultNetworkPlugin]
++	var socket string
++	var providerErr error
++	handler := c.config.DefaultRuntimeName
++	if rt := c.config.Runtimes[handler]; dynamicHandler(rt) {
++		socket, providerErr = c.providers.primary(ctx, handler)
++	}
++	if providerErr != nil {
++		networkCondition.Status = false
++		networkCondition.Reason = networkNotReadyReason
++		networkCondition.Message = providerErr.Error()
++	} else if socket == "" && netPlugin != nil {
++		if err := netPlugin.Status(); err != nil {
++			networkCondition.Status = false
++			networkCondition.Reason = networkNotReadyReason
++			networkCondition.Message = fmt.Sprintf("Network plugin returns error: %v", err)
++		}
++	}
++
++	return networkCondition
++}
+diff --git a/internal/cri/store/sandbox/metadata.go b/internal/cri/store/sandbox/metadata.go
+index 7f8899722..4a1a959b6 100644
+--- a/internal/cri/store/sandbox/metadata.go
++++ b/internal/cri/store/sandbox/metadata.go
+@@ -76,6 +76,8 @@ type Metadata struct {
+ 	Config *runtime.PodSandboxConfig
+ 	// NetNSPath is the network namespace used by the sandbox.
+ 	NetNSPath string
++	// PrimaryProvider records delegated ownership across policy changes and recovery.
++	PrimaryProvider string `json:",omitempty"`
+ 	// IP of Pod if it is attached to non host network
+ 	IP string
+ 	// AdditionalIPs of the Pod if it is attached to non host network
 diff --git a/pkg/sandboxprovider/client.go b/pkg/sandboxprovider/client.go
 new file mode 100644
 index 000000000..8d2f556c7
@@ -5710,10 +6004,10 @@ index 000000000..616144376
 +}
 diff --git a/vendor/github.com/containerd/containerd/api/runtime/sandbox/provider/v1/provider.pb.go b/vendor/github.com/containerd/containerd/api/runtime/sandbox/provider/v1/provider.pb.go
 new file mode 100644
-index 000000000..b516f210f
+index 000000000..db5e009d3
 --- /dev/null
 +++ b/vendor/github.com/containerd/containerd/api/runtime/sandbox/provider/v1/provider.pb.go
-@@ -0,0 +1,599 @@
+@@ -0,0 +1,610 @@
 +//
 +//Copyright The containerd Authors.
 +//
@@ -6001,9 +6295,10 @@ index 000000000..b516f210f
 +	sizeCache     protoimpl.SizeCache
 +	unknownFields protoimpl.UnknownFields
 +
-+	// The operator selects names in runtime configuration. The endpoint is
-+	// derived by containerd and cannot be supplied by a registering process.
++	// The endpoint is derived by containerd from the stable name.
 +	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
++	// Supports primary Pod networking. Node policy must separately select it.
++	PrimaryNetwork bool `protobuf:"varint,2,opt,name=primary_network,json=primaryNetwork,proto3" json:"primary_network,omitempty"`
 +}
 +
 +func (x *RegisterRequest) Reset() {
@@ -6043,6 +6338,13 @@ index 000000000..b516f210f
 +		return x.Name
 +	}
 +	return ""
++}
++
++func (x *RegisterRequest) GetPrimaryNetwork() bool {
++	if x != nil {
++		return x.PrimaryNetwork
++	}
++	return false
 +}
 +
 +type RegisterResponse struct {
@@ -6122,45 +6424,48 @@ index 000000000..b516f210f
 +	0x62, 0x6f, 0x78, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22, 0x31, 0x0a, 0x0e, 0x50,
 +	0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x43, 0x6f, 0x6e, 0x66, 0x69, 0x67, 0x12, 0x1f, 0x0a,
 +	0x0b, 0x73, 0x6f, 0x63, 0x6b, 0x65, 0x74, 0x5f, 0x70, 0x61, 0x74, 0x68, 0x18, 0x01, 0x20, 0x01,
-+	0x28, 0x09, 0x52, 0x0a, 0x73, 0x6f, 0x63, 0x6b, 0x65, 0x74, 0x50, 0x61, 0x74, 0x68, 0x22, 0x25,
++	0x28, 0x09, 0x52, 0x0a, 0x73, 0x6f, 0x63, 0x6b, 0x65, 0x74, 0x50, 0x61, 0x74, 0x68, 0x22, 0x4e,
 +	0x0a, 0x0f, 0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x65, 0x72, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73,
 +	0x74, 0x12, 0x12, 0x0a, 0x04, 0x6e, 0x61, 0x6d, 0x65, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x52,
-+	0x04, 0x6e, 0x61, 0x6d, 0x65, 0x22, 0x12, 0x0a, 0x10, 0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x65,
-+	0x72, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x32, 0xb5, 0x02, 0x0a, 0x0f, 0x53, 0x61,
-+	0x6e, 0x64, 0x62, 0x6f, 0x78, 0x50, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x12, 0x8f, 0x01,
-+	0x0a, 0x0e, 0x50, 0x72, 0x65, 0x70, 0x61, 0x72, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78,
-+	0x12, 0x3d, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75,
-+	0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72,
-+	0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76, 0x31, 0x2e, 0x50, 0x72, 0x65, 0x70, 0x61, 0x72,
-+	0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a,
-+	0x3e, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e,
-+	0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f,
-+	0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76, 0x31, 0x2e, 0x50, 0x72, 0x65, 0x70, 0x61, 0x72, 0x65,
-+	0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12,
-+	0x8f, 0x01, 0x0a, 0x0e, 0x52, 0x65, 0x6c, 0x65, 0x61, 0x73, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62,
-+	0x6f, 0x78, 0x12, 0x3d, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e,
-+	0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e,
-+	0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76, 0x31, 0x2e, 0x52, 0x65, 0x6c, 0x65,
-+	0x61, 0x73, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73,
-+	0x74, 0x1a, 0x3e, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72,
-+	0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70,
-+	0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76, 0x31, 0x2e, 0x52, 0x65, 0x6c, 0x65, 0x61,
-+	0x73, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73,
-+	0x65, 0x32, 0x97, 0x01, 0x0a, 0x14, 0x50, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x52, 0x65,
-+	0x67, 0x69, 0x73, 0x74, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x7f, 0x0a, 0x08, 0x52, 0x65,
-+	0x67, 0x69, 0x73, 0x74, 0x65, 0x72, 0x12, 0x37, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e,
-+	0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61, 0x6e, 0x64,
-+	0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76, 0x31, 0x2e,
-+	0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x65, 0x72, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a,
-+	0x38, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e,
++	0x04, 0x6e, 0x61, 0x6d, 0x65, 0x12, 0x27, 0x0a, 0x0f, 0x70, 0x72, 0x69, 0x6d, 0x61, 0x72, 0x79,
++	0x5f, 0x6e, 0x65, 0x74, 0x77, 0x6f, 0x72, 0x6b, 0x18, 0x02, 0x20, 0x01, 0x28, 0x08, 0x52, 0x0e,
++	0x70, 0x72, 0x69, 0x6d, 0x61, 0x72, 0x79, 0x4e, 0x65, 0x74, 0x77, 0x6f, 0x72, 0x6b, 0x22, 0x12,
++	0x0a, 0x10, 0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x65, 0x72, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e,
++	0x73, 0x65, 0x32, 0xb5, 0x02, 0x0a, 0x0f, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x50, 0x72,
++	0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x12, 0x8f, 0x01, 0x0a, 0x0e, 0x50, 0x72, 0x65, 0x70, 0x61,
++	0x72, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x12, 0x3d, 0x2e, 0x63, 0x6f, 0x6e, 0x74,
++	0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73,
++	0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2e,
++	0x76, 0x31, 0x2e, 0x50, 0x72, 0x65, 0x70, 0x61, 0x72, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f,
++	0x78, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x3e, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61,
++	0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61,
++	0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76,
++	0x31, 0x2e, 0x50, 0x72, 0x65, 0x70, 0x61, 0x72, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78,
++	0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x8f, 0x01, 0x0a, 0x0e, 0x52, 0x65, 0x6c,
++	0x65, 0x61, 0x73, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x12, 0x3d, 0x2e, 0x63, 0x6f,
++	0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65,
++	0x2e, 0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65,
++	0x72, 0x2e, 0x76, 0x31, 0x2e, 0x52, 0x65, 0x6c, 0x65, 0x61, 0x73, 0x65, 0x53, 0x61, 0x6e, 0x64,
++	0x62, 0x6f, 0x78, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x3e, 0x2e, 0x63, 0x6f, 0x6e,
++	0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e,
++	0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72,
++	0x2e, 0x76, 0x31, 0x2e, 0x52, 0x65, 0x6c, 0x65, 0x61, 0x73, 0x65, 0x53, 0x61, 0x6e, 0x64, 0x62,
++	0x6f, 0x78, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x32, 0x97, 0x01, 0x0a, 0x14, 0x50,
++	0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x72, 0x61, 0x74,
++	0x69, 0x6f, 0x6e, 0x12, 0x7f, 0x0a, 0x08, 0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x65, 0x72, 0x12,
++	0x37, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e,
 +	0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f,
 +	0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76, 0x31, 0x2e, 0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x65,
-+	0x72, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x30, 0x01, 0x42, 0x4b, 0x5a, 0x49, 0x67,
-+	0x69, 0x74, 0x68, 0x75, 0x62, 0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69,
-+	0x6e, 0x65, 0x72, 0x64, 0x2f, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2f,
-+	0x61, 0x70, 0x69, 0x2f, 0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2f, 0x73, 0x61, 0x6e, 0x64,
-+	0x62, 0x6f, 0x78, 0x2f, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2f, 0x76, 0x31, 0x3b,
-+	0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
++	0x72, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x38, 0x2e, 0x63, 0x6f, 0x6e, 0x74, 0x61,
++	0x69, 0x6e, 0x65, 0x72, 0x64, 0x2e, 0x72, 0x75, 0x6e, 0x74, 0x69, 0x6d, 0x65, 0x2e, 0x73, 0x61,
++	0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2e, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65, 0x72, 0x2e, 0x76,
++	0x31, 0x2e, 0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x65, 0x72, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e,
++	0x73, 0x65, 0x30, 0x01, 0x42, 0x4b, 0x5a, 0x49, 0x67, 0x69, 0x74, 0x68, 0x75, 0x62, 0x2e, 0x63,
++	0x6f, 0x6d, 0x2f, 0x63, 0x6f, 0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2f, 0x63, 0x6f,
++	0x6e, 0x74, 0x61, 0x69, 0x6e, 0x65, 0x72, 0x64, 0x2f, 0x61, 0x70, 0x69, 0x2f, 0x72, 0x75, 0x6e,
++	0x74, 0x69, 0x6d, 0x65, 0x2f, 0x73, 0x61, 0x6e, 0x64, 0x62, 0x6f, 0x78, 0x2f, 0x70, 0x72, 0x6f,
++	0x76, 0x69, 0x64, 0x65, 0x72, 0x2f, 0x76, 0x31, 0x3b, 0x70, 0x72, 0x6f, 0x76, 0x69, 0x64, 0x65,
++	0x72, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
 +}
 +
 +var (
@@ -6315,10 +6620,10 @@ index 000000000..b516f210f
 +}
 diff --git a/vendor/github.com/containerd/containerd/api/runtime/sandbox/provider/v1/provider.proto b/vendor/github.com/containerd/containerd/api/runtime/sandbox/provider/v1/provider.proto
 new file mode 100644
-index 000000000..1667d2134
+index 000000000..f2398382d
 --- /dev/null
 +++ b/vendor/github.com/containerd/containerd/api/runtime/sandbox/provider/v1/provider.proto
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,68 @@
 +/*
 +   Copyright The containerd Authors.
 +
@@ -6380,9 +6685,10 @@ index 000000000..1667d2134
 +}
 +
 +message RegisterRequest {
-+  // The operator selects names in runtime configuration. The endpoint is
-+  // derived by containerd and cannot be supplied by a registering process.
++  // The endpoint is derived by containerd from the stable name.
 +  string name = 1;
++  // Supports primary Pod networking. Node policy must separately select it.
++  bool primary_network = 2;
 +}
 +
 +message RegisterResponse {}
@@ -7321,3 +7627,97 @@ index 0557d0af8..7a2254b31 100644
  github.com/containerd/containerd/api/runtime/sandbox/v1
  github.com/containerd/containerd/api/runtime/task/v2
  github.com/containerd/containerd/api/runtime/task/v3
+diff --git a/internal/cri/server/primary_linux.go b/internal/cri/server/primary_linux.go
+new file mode 100644
+index 000000000..faf5b60fa
+--- /dev/null
++++ b/internal/cri/server/primary_linux.go
+@@ -0,0 +1,59 @@
++/*
++   Copyright The containerd Authors.
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
++*/
++
++package server
++
++import (
++	"context"
++	"errors"
++	"fmt"
++	"os"
++	"path/filepath"
++	"strings"
++	"syscall"
++)
++
++// Policy is deliberately outside both provider-writable socket directories.
++func (r *providerRegistry) primary(ctx context.Context, handler string) (string, error) {
++	if r == nil {
++		return "", nil
++	}
++	if !filepath.IsLocal(handler) || filepath.Base(handler) != handler || handler == "." {
++		return "", fmt.Errorf("invalid sandbox handler %q", handler)
++	}
++	path := filepath.Join(r.policyDir, handler)
++	for _, p := range []string{r.policyDir, path} {
++		info, err := os.Lstat(p)
++		if errors.Is(err, os.ErrNotExist) {
++			return "", nil
++		}
++		if err != nil {
++			return "", err
++		}
++		if info.Sys().(*syscall.Stat_t).Uid != 0 || info.Mode().Perm()&0022 != 0 || (p == path && (!info.Mode().IsRegular() || info.Size() > 64)) || (p != path && !info.IsDir()) {
++			return "", fmt.Errorf("unsafe sandbox policy %q", p)
++		}
++	}
++	data, err := os.ReadFile(path)
++	if err != nil {
++		return "", err
++	}
++	name := strings.TrimSpace(string(data))
++	if !providerID.MatchString(name) {
++		return "", fmt.Errorf("invalid primary provider in %q", path)
++	}
++	return r.lookup(ctx, name, true)
++}
+diff --git a/internal/cri/server/primary_other.go b/internal/cri/server/primary_other.go
+new file mode 100644
+index 000000000..9e036a87a
+--- /dev/null
++++ b/internal/cri/server/primary_other.go
+@@ -0,0 +1,23 @@
++//go:build !linux
++
++/*
++   Copyright The containerd Authors.
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
++*/
++
++package server
++
++import "context"
++
++func (*providerRegistry) primary(context.Context, string) (string, error) { return "", nil }

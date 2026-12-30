@@ -12,14 +12,59 @@ allocation, setup, verification and release. A cooperating runtime or
 launcher controls ordering. Platforms can adopt the tests independently
 of the Go SDK.
 
+## Before the Sandbox API
+
+```mermaid
+flowchart TD
+    K[kubelet] --> C
+    subgraph containerd
+        C[CRI plugin] --> P[Pause container lifecycle]
+        C --> N[CNI setup]
+        C --> M[Pod sandbox metadata]
+        P --> T[Runtime v2 task service]
+    end
+```
+
+Runtime v2 already supported custom shims. CRI still managed the pause
+container that held shared namespaces for the Pod.
+
+## With the Sandbox API
+
+```mermaid
+flowchart TD
+    K[kubelet] --> C[CRI plugin]
+    C --> A[Sandbox API]
+    A --> P[Pod sandbox controller]
+    A --> S[Shim sandbox controller]
+    A --> E[External controller]
+    P --> PC[Pause container]
+    S --> R[Sandboxed runc]
+    S --> V[Custom sandbox shim]
+    E --> X[External sandbox implementation]
+    style A fill:#dbeafe,color:#172554,stroke:#2563eb
+```
+
+The controller determines how the shared environment is created and kept
+alive. The [provider proposal](CONTAINERD.md#architecture) lets a shim
+delegate networking while retaining that responsibility.
+
 ## What the containerd proposal adds
+
+The Sandbox API lets runtime authors choose how to implement a sandbox
+independently of CRI. This proposal gives network authors a similar choice
+within a participating runtime. Operators can change providers without
+replacing the shim, and runtime authors retain control of sandbox readiness.
+See [why a custom shim is optional](CONTAINERD.md#why-not-write-a-custom-shim).
 
 The [review patch](CONTAINERD.md) adds an optional runtime handler socket,
 a containerd-owned gRPC contract and synchronous preparation in the
 experimental sandboxed-runc shim. Providers run out of process. The
 existing kubelet CRI protocol is unchanged.
 
-* **Kubernetes** selects a [dedicated RuntimeClass](../demo/kubernetes/NODE.md)
+* **Ordinary Pods** can use [delegated primary networking](CONTAINERD.md#primary-network-ownership).
+  Node policy selects one provider before CNI runs. Kubernetes receives
+  a Pod IP without an isolation flag or a new kubelet API.
+* **Isolated Pods** use a [dedicated RuntimeClass](../demo/kubernetes/NODE.md)
   for a network-isolated Pod. The operator passes an allowlisted profile
   annotation through the existing handler. The shim sends the Pod
   identity and profile to a node router. The router checks the live Pod UID,
@@ -156,6 +201,69 @@ uses fixed addresses, one controller per sandbox and trusted namespace
 selection. The CRI-O lab obtains a process ID from runtime-specific verbose
 status. Portable namespace discovery and durable cleanup of external address
 leases remain open problems.
+
+## Hyperscalers and cloud platforms
+
+A cloud networking team may need to change how it allocates VPC interfaces
+across a fleet without taking ownership of the runtime. Once a shim supports
+the contract, the team can deploy a compatible provider through a DaemonSet
+or node management system, upgrade it on a canary pool and switch new
+sandboxes to it independently of containerd releases. Keep the previous
+endpoint available until its sandboxes drain.
+
+The cloud-specific control plane, IPAM and hardware integration can stay
+outside upstream containerd. This could reduce maintenance of downstream
+forks. Sharing the same provider across runtimes depends on each runtime
+implementing the contract and agreeing on what readiness means. A host
+network namespace alone cannot prove that a guest sees a device.
+
+```mermaid
+flowchart TD
+    O[Cloud orchestrator] --> C[containerd Sandbox API]
+    C --> S[Provider-aware shim]
+    S -->|Current contract| N[Network provider]
+    S -.-> I[Workload identity]
+    S -.-> D[Ephemeral storage]
+    S -.-> A[Guest attestation]
+    S -.-> G[Accelerator allocation]
+```
+
+The solid path represents the networking PoC. The kind test uses static
+veth links. VPC interfaces, custom SDN, RDMA and SR-IOV are possible
+integrations. Dashed paths require new resource contracts. Registering
+another service alone cannot add these capabilities to the current shim.
+
+### Example of a serverless AI agent
+
+Consider a platform running untrusted customer code in a microVM.
+A possible future lifecycle would work as follows.
+
+1. Reserve an isolated network, enforce egress policy and attach ephemeral
+   storage and any required GPU or other accelerator before guest boot.
+2. Boot a trusted guest environment, verify attestation and issue short-lived
+   workload credentials only after verification. Keep customer code blocked
+   until every required provider confirms readiness.
+3. On failure, roll back completed work in reverse dependency order. On
+   shutdown, stop customer code, revoke credentials, detach devices, destroy
+   ephemeral data and release networking. Reconcile any outstanding cleanup.
+
+This example separates guest boot from permission to execute customer code.
+The current networking hook alone cannot enforce the post-boot steps.
+
+### What to validate before fleet deployment
+
+- Define authorization per provider and tenant, negotiate protocol versions
+  and reject incompatible capabilities before allocating resources.
+- Coordinate multiple required providers with explicit dependencies,
+  deadlines, rollback and durable reconciliation after a crash or reboot.
+- Trace each provider call and measure startup latency at the median and
+  tail, sustained sandbox creation rate, failure rates and leaked leases.
+  Test bursts, provider outages and rolling upgrades against the existing
+  runtime before setting latency budgets or expanding the rollout.
+
+The [kind lab](../demo/kind/README.md#primary-network-test) verifies
+single-node selection, failure handling and Pod IP reporting. Fleet scale,
+cross-runtime portability and the multi-resource example remain unverified.
 
 ## Adoption decision
 

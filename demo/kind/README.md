@@ -64,3 +64,18 @@ To remove only this lab, run inside Linux or the guest.
 lab=$HOME/.local/share/sandboxnet-kind
 "$lab/tools/kind" delete cluster --name sandboxnet --kubeconfig "$lab/sandboxnet/kubeconfig"
 ```
+
+## Primary network test
+
+On a fresh cluster built with the second handler in up.sh, run
+`bash demo/kind/primary.sh` inside Linux. This creates a temporary
+RuntimeClass and a Pod with no isolation field. It selects a missing owner,
+checks for a failed sandbox, switches to sandboxnet without restarting
+containerd and expects exactly one Pod IP (192.0.2.2). It changes the
+selection again before deleting the Pod to verify release follows the
+original assignment. The script removes its policy and RuntimeClass.
+It leaves the ordinary CNI and isolated control Pods running.
+
+The static addresses are reused in separate test namespaces. These links
+are suitable for a single-node lifecycle test only. A real primary provider
+needs unique addresses and cluster routing.

@@ -10,6 +10,14 @@
 | Per-sandbox client | [NetworkProvider](network.proto) | Prepare, attach, detach, inspect and list interfaces. |
 | Kubernetes router configuration | [Network](kubernetes/network.yaml) and [NetworkProfile](kubernetes/profile.yaml) | Describe provider configuration and bind networks to interfaces. |
 
+## Primary capability
+
+`RegisterRequest.primary_network` indicates support for ordinary Pod
+networking. Omission means false. The [node selection policy](../docs/CONTAINERD.md#primary-network-ownership)
+authorizes the provider independently. A selected primary provider must
+return a bare IP in `network.primary_ip` and only additional Pod addresses
+in `additional_ips`. This flag is separate from NetworkProvider.Capabilities.
+
 ## Runtime provider lifecycle
 
 The shim protocol here mirrors the proposed containerd API. The
